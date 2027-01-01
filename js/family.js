@@ -46,11 +46,11 @@
         const g = GIFTS[ho.g];
         h += `<article class="f-house" style="--c:${COLS[hi % COLS.length]}"><header><i></i><div><b>${esc(ho.n)}</b><span>${HOUSE_WHEN[ho.w] || ''} · ${ho.m.length} ${ho.m.length === 1 ? 'person' : 'people'}</span></div>${shared ? '' : '<button class="link" data-edit="' + hi + '">Edit</button>'}</header><ul>`;
         const asList = view === 'list';
-        if(!asList && ho.m.length){ h = h.slice(0, -4) + treeHTML(ho, hi) + '<ul hidden>'; }
+        if(!asList && ho.m.length){ h = h.slice(0, -4) + inlineTree(hi) + '<ul hidden>'; }
         ho.m.forEach((m, mi) => { const t = titleFor(m), me = isSeat(hi, mi) || t[0] === '自己';
           h += `<li${me ? ' class="me"' : ''}><span>${esc(label(m))}</span><b>${me ? '你 You' : t.length ? t.join(' · ') : '问一问'}</b><small>${me ? '' : t.length ? t.map(pinyin).filter(Boolean).join(' · ') : 'ask the family'}</small></li>`; });
         if(!ho.m.length) h += '<li class="none"><span>Nobody here yet. Tap Edit to add them.</span></li>';
-        h += '</ul>' + (ho.m.length ? '<p class="t-tip">' + (asList ? '' : (shared ? 'Drag anyone to move them around. ' : 'Drag anyone to move them. Tap a face to add a name or photo. ')) + '<button class="link" data-view>' + (asList ? 'Show as a family tree' : 'Show as a list') + '</button>' + (!asList && ho.m.some(m => m.x != null) || ho.rx != null ? ' · <button class="link" data-tidy="' + hi + '">Tidy up</button>' : '') + '</p>' : '') + (ho.m.length > 1 ? '<button class="f-full" data-full="' + hi + '"><i></i><span>See The Whole Tree<small>Full screen. Zoom in, or turn it sideways.</small></span></button>' : '') + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
+        h += '</ul>' + (ho.m.length ? '<p class="t-tip">' + (asList ? '' : '<span class="tw-swipe" hidden>Slide sideways to see everyone. </span>' + (shared ? '' : 'Tap a face to change the name or photo, or to take someone out. ')) + '<button class="link" data-view>' + (asList ? 'Show as a family tree' : 'Show as a list') + '</button></p>' : '') + (ho.m.length > 1 ? '<button class="f-full" data-full="' + hi + '"><i></i><span>See The Whole Tree<small>Full screen. Zoom in, or turn it sideways.</small></span></button>' : '') + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
       });
       h += '<div class="f-act">';
       if(!shared) h += '<button class="btn" id="f-send">Send The Link To The Family</button><p class="f-note">Whoever opens the link picks who they are and sees their own titles.</p>';
@@ -64,7 +64,7 @@
       h += '</div>';
     }
     el.innerHTML = h + '</div>';
-    $$('#room-family .f-tree').forEach(el => wireTree(el));
+    $$('#room-family .tw').forEach(el => { const hi = +el.dataset.tw; wireInline(el, fam.h[hi], hi, false, o => { if(shared) return; if(o.ghost){ toast('Not on this list yet. Tap Edit to add them.'); return; } personSheet(hi, o.root ? -1 : o.mi); }); });
     $$('[data-full]').forEach(b => b.onclick = () => openTree(+b.dataset.full));
     $$('[data-view]').forEach(b => b.onclick = () => { view = view === 'list' ? 'tree' : 'list'; store.set('fam.view', view); draw(); });
     $$('[data-tidy]').forEach(b => b.onclick = () => { const ho = fam.h[+b.dataset.tidy]; delete ho.rx; delete ho.ry; ho.m.forEach(m => { delete m.x; delete m.y; }); save(); draw(); });
@@ -163,16 +163,19 @@
       modal(`<div class="mhead"><h3>${root ? 'You' : k.length ? esc(chainShort(k)) : 'How are they related'}</h3><button class="link" id="ps-x">Close</button></div>
       <div class="ps"><i id="ps-face" style="background-image:${face(ph, k && k.length ? k : null, fam.s)}"></i><div><button type="button" class="btn sm" id="ps-cam">Take A Photo</button><button type="button" class="btn sm line" id="ps-up">Choose A Photo</button>${ph ? '<button type="button" class="link" id="ps-no">Remove photo</button>' : ''}</div></div>
       <label class="fld"><span>${root ? 'Your name' : 'Their name'}</span><input id="ps-n" maxlength="24" placeholder="${root ? 'Mei Ling' : 'What the family calls them'}" value="${esc(root ? fam.me || '' : m.n || '')}" autocomplete="off"></label>
+      ${root ? '<div class="fld"><span>I am a</span></div><div class="chips pick" id="ps-sex"><button type="button" aria-pressed="' + !fam.s + '">Woman</button><button type="button" aria-pressed="' + !!fam.s + '">Man</button></div>' : ''}
       ${root ? '' : rel ? `<div class="ps-rel"><div class="astep"><b>›</b>How are they related to you</div>
         <div class="apath"><span class="me">Me</span>${p.map((x,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? x.en : x.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${p.length ? tcell(lookup(p, fam.s).fwd) + '<button type="button" class="link" id="ps-undo">Undo</button>' : ''}</div>
         <div class="akeys">${KEYS.map((x,i) => '<button type="button" class="' + x.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(x, p) ? ' disabled' : '') + '><b>' + x.cn + '</b><span>' + (x.sh || x.en) + '</span></button>').join('')}</div></div>`
         : '<button type="button" class="link" id="ps-rel">Change how they\'re related</button>'}
       <p class="f-note">Photos stay on this phone. The link you send carries names only.</p>
-      <div class="mbtns"><button type="button" class="btn" id="ps-ok"${rel && !rel.length ? ' disabled' : ''}>Done</button></div>`);
+      <div class="mbtns${root ? '' : ' two'}">${root ? '' : '<button type="button" class="btn line" id="ps-del">Remove</button>'}<button type="button" class="btn" id="ps-ok"${rel && !rel.length ? ' disabled' : ''}>Done</button></div>`);
       const keepN = () => $('#ps-n').value.trim();
       const hold = () => { const v = keepN(); if(root) fam.me = v; else m.n = v; };
       const set = v => { hold(); ph = v; paint(); };
       $('#ps-x').onclick = closeModal; $('#ps-cam').onclick = () => pickPhoto(true, set); $('#ps-up').onclick = () => pickPhoto(false, set); const no = $('#ps-no'); if(no) no.onclick = () => set('');
+      $$('#ps-sex button').forEach((b, i) => b.onclick = () => { hold(); fam.s = i; pip(600); paint(); });
+      const dl = $('#ps-del'); if(dl) dl.onclick = () => { ho.m.splice(mi, 1); if(seat && seat.h === hi) seat = null; save(); closeModal(); draw(); pip(420); };
       const rb = $('#ps-rel'); if(rb) rb.onclick = () => { hold(); rel = []; paint(); };
       if(rel){ $$('.ps-rel .akeys button').forEach(b => b.onclick = () => { hold(); rel.push(+b.dataset.k); clack(); paint(); }); const un = $('#ps-undo'); if(un) un.onclick = () => { hold(); rel.pop(); paint(); }; }
       $('#ps-ok').onclick = () => { const v = keepN(); if(root){ fam.me = v; if(ph) fam.ph = ph; else delete fam.ph; } else { m.n = v; if(ph) m.ph = ph; else delete m.ph; if(rel && rel.length){ m.p = rel; delete m.x; delete m.y; } } save(); closeModal(); draw(); chime(); }; };
@@ -194,7 +197,7 @@
   async function saveSheet(hi, what){
     const ho = fam.h[hi]; if(!ho || !ho.m.length) return; what = what || 'list'; toast(what === 'both' ? 'Making your two pictures' : 'Making your cheat sheet');
     const kinds = what === 'both' ? ['tree', 'list'] : [what], out = [];
-    for(const k of kinds){ const cv = await paintSheet(hi, k); const b = await new Promise(r => cv.toBlob(r, 'image/png')); if(b) out.push(new File([b], k === 'tree' ? 'family-tree.png' : 'whos-at-the-house.png', {type:'image/png'})); }
+    for(const k of kinds){ const cv = k === 'tree' ? await paintTree(ho, bigTree(ho, hi)) : await paintSheet(hi, k); const b = await new Promise(r => cv.toBlob(r, 'image/png')); if(b) out.push(new File([b], k === 'tree' ? 'family-tree.png' : 'whos-at-the-house.png', {type:'image/png'})); }
     if(!out.length){ toast('Could not make the picture on this phone.'); return; }
     /* a phone sends both pictures through its share menu in one go. A browser with no share menu only lets a site save one file per tap,
        so there the two pictures get a button each */
@@ -284,39 +287,54 @@
     let adding = null, fresh = -1;   /* adding: the path being built for a new person. fresh: the person just added, so their face can pop into the tree */
     const paint = () => {
       let h = `<div class="mhead"><h3>${isNew ? 'Add a house' : 'Edit this house'}</h3><button class="link" id="h-x">Cancel</button></div>`;
-      if(isNew && !fam.h.length) h += `<div class="two"><label class="fld"><span>Your family</span><input id="h-fam" maxlength="30" placeholder="The Tan family" value="${esc(fam.n)}" autocomplete="off"></label><label class="fld"><span>Your name</span><input id="h-me" maxlength="24" placeholder="Mei Ling" value="${esc(fam.me || '')}" autocomplete="off"></label></div>`;
+      if(isNew && !fam.h.length) h += `<div class="two"><label class="fld"><span>Your family</span><input id="h-fam" maxlength="30" placeholder="The Tan family" value="${esc(fam.n)}" autocomplete="off"></label><label class="fld"><span>Your name</span><input id="h-me" maxlength="24" placeholder="Mei Ling" value="${esc(fam.me || '')}" autocomplete="off"></label></div>
+        <div class="fld"><span>I am a</span></div><div class="chips pick" id="h-sex"><button type="button" aria-pressed="${!fam.s}">Woman</button><button type="button" aria-pressed="${!!fam.s}">Man</button></div>`;
       h += `<label class="fld"><span>Whose house</span><input id="h-n" maxlength="30" placeholder="Ah Ma's house" value="${esc(ho.n)}" autocomplete="off"></label>
         <div class="chips" id="h-names">${HOUSE_NAMES.map(n => '<button type="button">' + n + '</button>').join('')}</div>
         <div class="fld"><span>When you visit</span></div><div class="chips pick" id="h-when">${HOUSE_WHEN.map((w,i) => '<button type="button" aria-pressed="' + (ho.w === i) + '">' + w + '</button>').join('')}</div>
-        <div class="fld"><span>Who's there</span></div>${treeHTML(ho, -1, true)}<p class="t-tip ed">${ho.m.length ? 'Your family tree so far. Drag anyone to move them, tap × to take someone out.' : 'Your family tree starts with you. Add the first person below and watch it grow.'}</p>`;
-      if(adding){
-        const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '';
-        h += `<div class="adder"><div class="astep"><b>1</b>Who is it</div>
+        <div class="fld"><span>Who's there</span></div>${inlineTree(-1, true)}<p class="t-tip ed"><span class="tw-swipe" hidden>Slide sideways to see everyone. </span>${ho.m.length ? 'Tap a face to change or remove them. Tap yourself to set your own name and picture.' : 'Your family tree starts with you. Add the first person below and watch it grow.'}</p>`;
+      if(adding && adding.root){
+        h += `<div class="adder" id="adder"><div class="astep"><b>›</b>You</div>
+          <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${face(fam.ph, null, fam.s)}" aria-label="Change your photo">${''}</button><input id="a-me" maxlength="24" placeholder="Your name" value="${esc(fam.me || '')}" autocomplete="off"></div>
+          <div class="astep"><b>›</b>I am a</div><div class="chips pick" id="a-sex"><button type="button" aria-pressed="${!fam.s}">Woman</button><button type="button" aria-pressed="${!!fam.s}">Man</button></div>
+          <p class="f-note">Tap the face to use your own photo. It stays on this phone.</p>
+          <div class="mbtns"><button type="button" class="btn" id="a-x">Done</button></div></div>`;
+      }else if(adding){
+        const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '', edit = adding.edit != null;
+        h += `<div class="adder" id="adder"><div class="astep"><b>1</b>${edit ? 'Change this person' : 'Who is it'}</div>
           <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${adding.ph ? 'url(' + adding.ph + ')' : 'none'}" aria-label="Add a photo">${adding.ph ? '' : '<span>Add<br>photo</span>'}</button><input id="a-n" maxlength="24" placeholder="Their name, e.g. Uncle Boon" value="${esc(adding.n)}" autocomplete="off"></div>
           <div class="astep"><b>2</b>How are they related to you</div>
           <div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${t}${p.length ? '<button type="button" class="link" id="a-undo">Undo</button>' : ''}</div>
           <div class="akeys">${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
-          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>Add Them</button></div></div>`;
+          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
       }else{
         h += '<button type="button" class="f-add small" id="h-addm"><i>+</i>Add a person</button>';
         h += `<div class="fld"><span>What you're bringing</span></div><div class="gpick" id="h-g"><button type="button" aria-pressed="${!ho.g}" data-g=""><i>?</i><span>Not sure yet</span></button>${Object.keys(GIFTS).map(k => '<button type="button" aria-pressed="' + (ho.g === k) + '" data-g="' + k + '"><img src="assets/gifts/' + GIFTS[k].img + '.jpg" alt="" loading="lazy"><span>' + esc(GIFTS[k].name.replace(/^[一-鿿]+ /, '')) + '</span></button>').join('')}</div>
         <div class="mbtns${isNew ? '' : ' two'}">${isNew ? '' : '<button type="button" class="btn line" id="h-del">Remove</button>'}<button type="button" class="btn" id="h-ok">${isNew ? 'Create The House' : 'Save This House'}</button></div>`;
       }
       const m = modal(h), sh = m.querySelector('.msheet'); m.classList.add('on');
-      const tr = sh.querySelector('.f-tree'); wireTree(tr, ho, {del: mi => { keep(); const y = sh.scrollTop; ho.m.splice(mi, 1); pip(420); paint(); $('#modal .msheet').scrollTop = y; }});
-      if(fresh >= 0){ const nb = tr.querySelectorAll('.tn')[fresh + 1]; if(nb) nb.classList.add('pop'); sh.scrollTop = Math.max(0, tr.offsetTop - 64); fresh = -1; }
-      const keep = () => { const n = $('#h-n'); if(n) ho.n = n.value.trim(); const f = $('#h-fam'); if(f) fam.n = f.value.trim(); const me = $('#h-me'); if(me) fam.me = me.value.trim(); const a = $('#a-n'); if(a && adding) adding.n = a.value.trim(); };
+      const tr = sh.querySelector('.tw');
+      wireInline(tr, ho, -1, true, o => { keep(); adding = o.root ? {root:1} : o.ghost ? {p:o.p.slice(), n:'', ph:''} : {p:ho.m[o.mi].p.slice(), n:ho.m[o.mi].n || '', ph:ho.m[o.mi].ph || '', edit:o.mi}; clack(); paint(); }, fresh >= 0 ? fresh : adding && adding.edit != null ? adding.edit : -1);
+      if(fresh >= 0){ sh.scrollTop = Math.max(0, tr.offsetTop - 64); fresh = -1; }
+      const keep = () => { const n = $('#h-n'); if(n) ho.n = n.value.trim(); const f = $('#h-fam'); if(f) fam.n = f.value.trim(); const me = $('#h-me') || $('#a-me'); if(me) fam.me = me.value.trim(); const a = $('#a-n'); if(a && adding) adding.n = a.value.trim(); };
       $('#h-x').onclick = closeModal;
       $$('#h-names button').forEach(b => b.onclick = () => { $('#h-n').value = b.textContent; pip(600); });
       $$('#h-when button').forEach((b,i) => b.onclick = () => { keep(); ho.w = i; paint(); });
-      $$('[data-del]').forEach(b => b.onclick = () => { keep(); ho.m.splice(+b.dataset.del, 1); paint(); });
-      if(adding){
+      $$('#h-sex button, #a-sex button').forEach((b, i) => b.onclick = () => { keep(); fam.s = i; pip(600); const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
+      const toAdder = () => { const a = $('#adder'), s2 = $('#modal .msheet'); if(a) s2.scrollTop = Math.max(0, a.offsetTop - 12); };
+      if(adding && adding.root){
+        $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); fam.ph = v; paint(); });
+        $('#a-x').onclick = () => { keep(); adding = null; const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
+        toAdder();
+      }else if(adding){
         $$('.akeys button').forEach(b => b.onclick = () => { keep(); adding.p.push(+b.dataset.k); clack(); paint(); });
         const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); paint(); };
         $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); adding.ph = v; paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; paint(); };
-        $('#a-ok').onclick = () => { keep(); ho.m.push(adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n}); adding = null; fresh = ho.m.length - 1; chime(); paint(); };
-        sh.scrollTop = sh.scrollHeight;
+        $('#a-ok').onclick = () => { keep(); const nu = adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n};
+          if(adding.edit != null){ ho.m[adding.edit] = nu; fresh = adding.edit; } else { ho.m.push(nu); fresh = ho.m.length - 1; } adding = null; chime(); paint(); };
+        const ad = $('#a-del'); if(ad) ad.onclick = () => { keep(); ho.m.splice(adding.edit, 1); adding = null; pip(420); paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
+        toAdder();
       }else{
         $('#h-addm').onclick = () => { keep(); adding = {p:[], n:'', ph:''}; paint(); };
         $$('#h-g button').forEach(b => b.onclick = () => { keep(); ho.g = b.dataset.g; const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
@@ -337,7 +355,7 @@
        - someone described through a person who is not on the list (a cousin, with no uncle listed) gets a faint placeholder for that person.
      ============================================================ */
   const TCW = 96, TGH = 152, TPAD = 44;
-  function bigTree(ho, hi){
+  function bigTree(ho, hi, ed){ const S = ed ? null : seat;
     const P = {}, K = p => p.join(','), at = q => P[K(q)] || [], everyone = [];
     const add = (p, m, mi) => { const x = {p, m, mi, ghost:!m}; (P[K(p)] = P[K(p)] || []).push(x); x.first = P[K(p)].length === 1; everyone.push(x); return x; };
     const R = add([], null, -1); R.root = 1; R.ghost = false;
@@ -407,9 +425,24 @@
     out.W = Math.ceil(W); out.H = Math.ceil(H);
     /* what each person shows: the same name, title and pinyin as everywhere else, from whoever "I am" is set to */
     out.nodes.forEach(o => { const x = o.n.link || o.n; o.link = !!o.n.link; o.ghost = !!x.ghost; o.name = nameOf(x);
-      if(x.root){ const t = seat ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(v => pinyin(v) && v.length <= 4); o.me = !seat; o.cn = seat ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = seat && ok ? pinyin(t[0]) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = seat && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
-      else { const t = titleFor(x.m || {p:x.p}); o.me = !!(x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
+      o.mi = x.mi; o.root = !!x.root; o.p = x.p;
+      if(x.root){ const t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(v => pinyin(v) && v.length <= 4); o.me = !S; o.cn = S ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = S && ok ? pinyin(t[0]) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = S && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
+      else { const t = ed ? lookup(keysOf(x.p), fam.s).fwd.slice(0,2) : titleFor(x.m || {p:x.p}); o.me = !!(!ed && x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
     return out; }
+
+  /* THE TREE IN THE PAGE (2 Jan 2027, Kien: the dragged-about tree was messy, show the tidy whole tree everywhere).
+     The same wide tree, at a readable size, in a strip that slides sideways with a finger. Every face is a button. */
+  function inlineTree(hi, ed){ return '<div class="tw' + (ed ? ' ed' : '') + '" data-tw="' + hi + '"></div>'; }
+  function wireInline(el, ho, hi, ed, onTap, focus){ const T = bigTree(ho, hi, ed), W = el.clientWidth || 340, s = Math.max(.74, Math.min(1, (W - 8) / T.W)), w = Math.ceil(T.W * s), h = Math.ceil(T.H * s);
+    el.innerHTML = '<div class="tw-sz" style="width:' + Math.max(w, W) + 'px;height:' + h + 'px"><div class="tv-stage" style="width:' + T.W + 'px;height:' + T.H + 'px;left:' + Math.max(0, (W - w) / 2) + 'px;transform:scale(' + s.toFixed(4) + ')"><svg width="' + T.W + '" height="' + T.H + '" viewBox="0 0 ' + T.W + ' ' + T.H + '" aria-hidden="true">' + T.paths.map(d => '<path d="' + d + '"/>').join('') + '</svg>'
+      + T.labels.map(l => '<em class="tv-l" style="left:' + l.x + 'px;top:' + l.y + 'px">' + esc(l.t) + '</em>').join('')
+      + T.nodes.map((o, i) => '<button type="button" class="tn tvn' + (o.me ? ' me' : '') + (o.ghost ? ' ghost' : '') + (o.link ? ' lk' : '') + '" data-i="' + i + '" style="left:' + (o.px - 40) + 'px;top:' + o.py + 'px"><i style="background-image:url(' + o.src + ')"></i><span>' + esc(o.name) + '</span><b>' + o.cn + '</b><small>' + (o.ghost ? (ed ? 'tap to add' : 'not on this list') : o.sub) + '</small></button>').join('') + '</div></div>';
+    const wide = w > W + 6, tip = el.parentNode.querySelector('.tw-swipe'); el.classList.toggle('wide', wide); if(tip) tip.hidden = !wide;
+    const at = T.nodes.find(o => focus != null && focus >= 0 && !o.link && o.mi === focus) || T.nodes.find(o => o.root && !o.link) || T.nodes[0];
+    if(wide) el.scrollLeft = Math.max(0, at.px * s - W / 2);
+    if(focus != null && focus >= 0){ const b = el.querySelector('[data-i="' + T.nodes.indexOf(at) + '"]'); if(b) b.classList.add('pop'); }
+    el.querySelectorAll('.tn').forEach(b => b.onclick = () => { if(onTap) onTap(T.nodes[+b.dataset.i]); });
+    return T; }
 
   function openTree(hi){ const ho = fam.h[hi]; if(!ho) return; const T = bigTree(ho, hi), old = document.getElementById('tv'); if(old) old.remove();
     const tv = document.createElement('div'); tv.id = 'tv'; tv.className = 'tv';
@@ -457,7 +490,7 @@
     if(innerWidth < innerHeight && T.W > T.H * 1.3) tv.querySelector('#tv-rot').classList.add('nudge'); }
 
   /* the same tree as one wide picture, to keep or send */
-  async function paintTree(ho, T){ const HEAD = 150, FOOT = 84, k = Math.min(2, Math.sqrt(13e6 / (T.W * (T.H + HEAD + FOOT)))), cv = document.createElement('canvas'); cv.width = Math.round(T.W * k); cv.height = Math.round((T.H + HEAD + FOOT) * k);
+  async function paintTree(ho, T){ const HEAD = 150, FOOT = 84, k = Math.max(1, Math.min(4, 2400 / T.W, Math.sqrt(15.5e6 / (T.W * (T.H + HEAD + FOOT)))), Math.min(3, Math.sqrt(15.5e6 / (T.W * (T.H + HEAD + FOOT))))), cv = document.createElement('canvas'); cv.width = Math.round(T.W * k); cv.height = Math.round((T.H + HEAD + FOOT) * k);
     const x = cv.getContext('2d'); x.scale(k, k); const W = T.W, H = T.H + HEAD + FOOT;
     try{ await Promise.all([document.fonts.load('900 16px "Noto Serif SC"', T.nodes.map(o => o.cn).join('') + '先拜年再吃饼'), document.fonts.load('700 14px Inter'), document.fonts.load('500 14px Inter')]); }catch(e){}
     const faces = await Promise.all(T.nodes.map(o => loadImg(o.src)));
@@ -472,9 +505,9 @@
       if(o.link){ x.save(); x.strokeStyle = '#1E7C84'; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.arc(cx, cy, r + 9, 0, 7); x.stroke(); x.restore(); }
       const im = faces[i]; if(im && im.width && !o.ghost){ const s = Math.max(2 * r / im.width, 2 * r / im.height), dw = im.width * s, dh = im.height * s; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.drawImage(im, cx - dw / 2, cy - r, dw, dh); x.restore(); }
       x.lineWidth = 5; x.strokeStyle = '#FFF7E6'; x.lineJoin = 'round';
-      const txt = (t, font, col, y) => { x.font = font; x.fillStyle = col; x.strokeText(t, cx, y, TCW - 6); x.fillText(t, cx, y, TCW - 6); };
-      txt(o.name, '600 11.5px Inter, sans-serif', '#16324A', o.py + 75); if(o.me) txt(o.cn, '700 12.5px Inter, sans-serif', '#1E7C84', o.py + 92); else txt(o.cn, '900 16px "Noto Serif SC", serif', '#E3372A', o.py + 93);
-      txt(o.ghost ? 'not on this list' : o.sub, '400 9.5px Inter, sans-serif', '#4E3C37', o.py + 106); x.globalAlpha = 1; });
+      const txt = (t, font, col, y) => { x.font = font; x.fillStyle = col; x.strokeText(t, cx, y, TCW - 4); x.fillText(t, cx, y, TCW - 4); };
+      txt(o.name, '700 13px Inter, sans-serif', '#16324A', o.py + 77); if(o.me) txt(o.cn, '700 15px Inter, sans-serif', '#1E7C84', o.py + 97); else txt(o.cn, '900 20px "Noto Serif SC", serif', '#E3372A', o.py + 98);
+      txt(o.ghost ? 'not on this list' : o.sub, '500 11.5px Inter, sans-serif', '#4E3C37', o.py + 113); x.globalAlpha = 1; });
     x.restore(); x.textAlign = 'left'; x.fillStyle = '#16324A'; x.font = '700 13px Inter, sans-serif'; x.fillText('拜年见面礼  The Visiting Guide', 28, H - 44); x.fillStyle = '#4E3C37'; x.font = '400 11px Inter, sans-serif'; x.fillText(SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), 28, H - 26);
     return cv; }
 

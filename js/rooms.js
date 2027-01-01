@@ -91,7 +91,7 @@
     if(tk){
       h += `<div class="e-tk${ctx && ctx.fresh ? ' fresh' : ''}"><small>Your ticket number, for every draw this New Year</small><div class="e-no">${tk.no.split('').map(d => '<b>' + d + '</b>').join('')}</div>
         <div class="e-ch"><div><b>${mine}</b><span>${mine === 1 ? 'chance' : 'chances'} ${GR ? 'since 1 Feb' : 'this week'}<i>of ${GIVEAWAY.max}</i></span></div><div><b>${total}</b><span>collected since week 1</span></div></div>
-        <p>${!open && RN.state === 'shut' ? 'This week\'s list is closed. ' : ''}Keep this number, ${esc(tk.name)}. If it is on the doors in our draw film ${GR ? 'after the grand draw closes' : 'on ' + GIVEAWAY.announce}, the ${GR ? 'grand prize' : 'gift'} is yours. We show the number only, never a name. More chances mean your number is in the draw more times.</p></div>` + grand + how;
+        <p>${!open && RN.state === 'shut' ? 'This week\'s list is closed. ' : ''}Keep this number, ${esc(tk.name)}. If it is on the doors in our draw film ${GR ? 'after the grand draw closes' : 'on ' + GIVEAWAY.announce}, the ${GR ? 'grand prize' : 'gift'} is yours. We show the number only, never a name. More chances mean your number is in the draw more times.</p><button type="button" class="btn line e-save" id="e-save">Save My Ticket As A Picture</button><em class="e-kept">It also stays on this phone. Open the lucky draw here any time to see it again.</em></div>` + grand + how;
       if(open && mine >= GIVEAWAY.max) h += '<p class="e-lead">' + (GR ? 'All ten are in. Your number is in the grand draw ' + total + ' times.' : 'All three chances are in this week. ' + (NEXT_GRAND ? 'The grand draw opens next, on the same number.' : 'A new gift and three new chances follow next week, on the same number.')) + '</p>';
     }
     else if(RN.state === 'soon') h += how + '<p class="e-shut">We start knocking on ' + RN.opensOn + '. Come back then to put your name down.</p>';
@@ -108,6 +108,25 @@
         <button class="btn" type="submit">Get My Ticket Number</button></form><p class="e-lead after">You only do this once. One number is yours for every draw this New Year, and it starts with ${ch(chances)}${GR ? ' in the grand draw' : ' this week'}.</p>`;
     h += `<ul class="e-terms">${GIVEAWAY.terms.map(t => '<li>' + t + '</li>').join('')}</ul>` + (GIVEAWAY.live ? '' : '<p class="e-test">' + (deskReady() ? 'Try-out: this is a test ticket. It is not in any draw.' : 'Test mode: entries stay on this phone until the giveaway goes live.') + '</p>');
     modalSheet(h); $('#e-x').onclick = closeModal;
+    /* the ticket as a picture for the photo gallery (2 Jan 2027): a number told once on a web page is easy to lose */
+    const sv = $('#e-save'); if(sv) sv.onclick = async () => { sv.disabled = true; try{ await Promise.all([document.fonts.load('700 200px "Work Sans"', tk.no), document.fonts.load('900 60px "Noto Serif SC"', '先拜年再吃饼见面礼'), document.fonts.load('700 40px Inter'), document.fonts.load('500 40px Inter')]); }catch(x){}
+      const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+      g.fillStyle = '#E3372A'; g.fillRect(0, 0, W, H); g.fillStyle = '#FFF7E6'; rr(54, 54, W - 108, H - 108, 44); g.fill(); g.strokeStyle = '#E5AC3E'; g.lineWidth = 5; rr(78, 78, W - 156, H - 156, 30); g.stroke();
+      g.textAlign = 'center'; g.fillStyle = '#E3372A'; g.font = '900 60px "Noto Serif SC", serif'; g.fillText('先拜年，再吃饼', W / 2, 218);
+      g.fillStyle = '#16324A'; g.font = '700 24px Inter, sans-serif'; try{ g.letterSpacing = '6px'; }catch(x){} g.fillText('MDM LING BAKERY · CHINESE NEW YEAR 2027', W / 2 + 3, 284, W - 240);
+      g.fillStyle = '#1E7C84'; g.font = '700 34px Inter, sans-serif'; try{ g.letterSpacing = '12px'; }catch(x){} g.fillText('MY LUCKY DRAW TICKET', W / 2 + 6, 420); try{ g.letterSpacing = '0px'; }catch(x){}
+      const n = tk.no.length, tw = 180, gap = 26, x0 = (W - n * tw - (n - 1) * gap) / 2;
+      tk.no.split('').forEach((d, i) => { const x = x0 + i * (tw + gap); g.fillStyle = '#A82015'; rr(x, 500 + 14, tw, 240, 30); g.fill(); g.fillStyle = '#E3372A'; rr(x, 500, tw, 240, 30); g.fill(); g.strokeStyle = 'rgba(255,223,154,.7)'; g.lineWidth = 6; rr(x + 10, 510, tw - 20, 220, 22); g.stroke();
+        g.fillStyle = '#FFF6DC'; g.font = '700 150px "Work Sans", Inter, sans-serif'; g.fillText(d, x + tw / 2, 672); });
+      g.fillStyle = '#16324A'; g.font = '700 50px Inter, sans-serif'; g.fillText(tk.name, W / 2, 870, W - 240);
+      g.fillStyle = '#4E3C37'; g.font = '500 32px Inter, sans-serif'; ['One number for every draw this New Year.', 'The winning number is shown in our draw film,', 'by number only. If it is yours, look for our email.'].forEach((l, i) => g.fillText(l, W / 2, 950 + i * 48));
+      g.fillStyle = '#E5AC3E'; g.fillRect(W / 2 - 70, 1110, 140, 4);
+      g.fillStyle = '#16324A'; g.font = '700 30px Inter, sans-serif'; g.fillText(SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, 1176);
+      if(!GIVEAWAY.live){ g.fillStyle = '#E3372A'; g.font = '700 24px Inter, sans-serif'; g.fillText('TRY-OUT TICKET · NOT IN ANY DRAW', W / 2, 1226); }
+      c.toBlob(async b => { sv.disabled = false; if(!b){ toast('Could not make the picture on this phone. A screenshot works too.'); return; } const f = new File([b], 'mdm-ling-ticket-' + tk.no + '.png', {type:'image/png'});
+        try{ if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f]}); return; } }catch(x){ if(x && x.name === 'AbortError') return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); toast('Ticket saved'); }, 'image/png'); };
     $$('.e-go').forEach(b => b.onclick = () => { closeModal(); goTo(b.dataset.to); });
     const f = $('#e-form'); if(f) f.onsubmit = ev => { ev.preventDefault(); const d = new FormData(f), name = (d.get('name') || '').trim(), email = (d.get('email') || '').trim(), mobile = (d.get('mobile') || '').replace(/[\s-]/g, '').replace(/^\+?65(?=\d{8}$)/, ''), err = $('#e-err');
       const bad = !name ? 'Add your name.' : !/^[89]\d{7}$/.test(mobile) ? 'Add your Singapore mobile number, eight digits.' : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Add an email we can write to you on.' : !d.get('follow') ? 'Tick the box to confirm you follow us on Instagram or Facebook.' : !d.get('ok') ? 'Tick the box to confirm you live in Singapore and agree to the terms.' : '';
