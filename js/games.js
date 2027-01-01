@@ -134,7 +134,9 @@
       busy = false; no++; const size = orders < 2 ? 2 : orders < 5 ? 3 : 4, pool = shuffle(KEYS_ALL); want = pool.slice(0, size); got = []; began = performance.now();
       q(ID, '.pa-no').textContent = 'Order ' + no; q(ID, '.pa-for').textContent = 'For: ' + FOR[(no + orders) % FOR.length]; q(ID, '.pa-lab').textContent = 'Order ' + no;
       q(ID, '.pa-lines').innerHTML = want.map(k => '<li data-k="' + k + '"><i></i>' + PACK_NAMES[k] + '</li>').join(''); q(ID, '.pa-note').textContent = 'Tap the gifts on the slip to pack them.';
-      const bx = box(); bx.className = 'pa-box'; q(ID, '.pa-in').innerHTML = ''; void bx.offsetWidth; bx.classList.add('in'); q(ID, '.pa-bench').classList.remove('roll');
+      /* the packed box has left to the right. It is put back in the middle with its slide switched off, or the same box would be seen
+         gliding home from the right while the new one arrives from the left (2 Jan 2027) */
+      const bx = box(); bx.style.transition = 'none'; bx.className = 'pa-box'; q(ID, '.pa-in').innerHTML = ''; void bx.offsetWidth; bx.classList.add('in'); setTimeout(() => { bx.style.transition = ''; }, 300); q(ID, '.pa-bench').classList.remove('roll');
       const shelf = q(ID, '.pa-shelf'); shelf.innerHTML = '';
       shuffle(want.concat(pool.slice(size, 6))).forEach(k => { const b = document.createElement('button'); b.className = 'pa-item'; b.innerHTML = '<img src="assets/gifts/' + k + '.jpg" alt=""><span>' + PACK_NAMES[k] + '</span>'; b.onclick = () => tap(b, k); shelf.appendChild(b); });
     }
