@@ -1432,3 +1432,21 @@ a.btn{text-decoration:none;text-align:center}
 #room-door .doorway.h2 .dr-pot,#room-door .doorway.h5 .dr-pot{background-image:url(../assets/door/mum.webp)}
 @media (max-width:350px){#room-door .dr-pot{width:42px;height:62px}#room-door .dr-pot.l{left:2px}#room-door .dr-pot.r{right:2px}#room-door .doorway.h1 .dr-pot,#room-door .doorway.h4 .dr-pot{height:68px}}
 @media (max-height:600px){#room-door .dr-pot{width:44px;height:64px}}
+
+/* At The Door: illustrated doors, shuttered windows and lanterns for each house (2 Jan 2027). Built by build_door_plants.py */
+#room-door .dr-doors i,#room-door .dr-doors i.r{background:url(../assets/door/d0.webp) 0 0/200% 100% no-repeat;box-shadow:none}
+#room-door .dr-doors i.r{background-position:100% 0}
+#room-door .dr-doors i::before,#room-door .dr-doors i::after{content:none}
+#room-door .dr-win{top:auto;bottom:34%;width:56px;height:auto;max-height:none;aspect-ratio:.56;border-radius:0;box-shadow:none;background:url(../assets/door/w0.webp) 50% 100%/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(22,50,74,.18))}
+#room-door .dr-win.l{left:6px}#room-door .dr-win.r{right:6px}
+#room-door .doorway.h1 .dr-doors i{background-image:url(../assets/door/d1.webp)}#room-door .doorway.h1 .dr-win{background-image:url(../assets/door/w1.webp)}
+#room-door .doorway.h2 .dr-doors i{background-image:url(../assets/door/d2.webp)}#room-door .doorway.h2 .dr-win{background-image:url(../assets/door/w2.webp)}
+#room-door .doorway.h3 .dr-doors i{background-image:url(../assets/door/d3.webp)}#room-door .doorway.h3 .dr-win{background-image:url(../assets/door/w3.webp)}
+#room-door .doorway.h4 .dr-doors i{background-image:url(../assets/door/d4.webp)}#room-door .doorway.h4 .dr-win{background-image:url(../assets/door/w4.webp)}
+#room-door .doorway.h5 .dr-doors i{background-image:url(../assets/door/d5.webp)}#room-door .doorway.h5 .dr-win{background-image:url(../assets/door/w5.webp)}
+#room-door .lan{top:-4px;width:26px;height:56px;border-radius:0;box-shadow:none;background:url(../assets/door/lantern.webp) 50% 0/contain no-repeat;transform-origin:50% 0;filter:drop-shadow(0 2px 2px rgba(22,50,74,.2))}
+#room-door .lan::after{content:none}
+#room-door .lan.l1{left:-24px}#room-door .lan.l2{right:-24px}
+#room-door .dr-no{z-index:2}
+@media (max-width:350px){#room-door .dr-win{width:40px}#room-door .dr-win.l{left:3px}#room-door .dr-win.r{right:3px}#room-door .lan{width:20px;height:44px}#room-door .lan.l1{left:-19px}#room-door .lan.l2{right:-19px}}
+@media (max-height:600px){#room-door .dr-win{width:42px;bottom:38%}#room-door .lan{width:20px;height:44px}}
