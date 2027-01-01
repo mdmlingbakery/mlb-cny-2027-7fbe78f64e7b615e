@@ -166,15 +166,29 @@ function invite(hash, go){
     else openRoom(hash); };
   if(deep && !first){ st.classList.add('ready'); store.set('been', 1); openDeep(); return; }
   const inv = first ? invite(hash, openDeep) : null;
-  if(still()){ st.classList.add('ready'); showWelcome(1, inv); return; }
+
   /* the opening: blossoms first, then the branches part to show the family at the door */
+  /* KNOCK TO ENTER (2 Jan 2027, Kien). Phones refuse sound until the page is touched, so the opening now waits on its title with one button.
+     That first tap is the knock: it starts the music, and the branches part on it. */
   st.classList.add('pre'); const ts = []; const at = (f, ms) => ts.push(setTimeout(f, ms));
+  const gate = $('#knockgate'); let knocked = false;
   at(() => st.classList.add('hello-on'), 300);
-  at(() => st.classList.remove('hello-on'), 2400);
-  at(() => { st.classList.add('unveil'); st.classList.remove('pre'); }, 2800);
-  at(() => { st.classList.add('ready'); showWelcome(1, inv); }, 5300);
-  at(() => st.classList.remove('unveil'), 6200);
-  /* a small nudge shows there is more street to the right */
-  at(() => { if(cur === 0 && !$('#sheet').classList.contains('up') && !$('.room.on')){ const tr = $('#track'); tr.scrollTo({left: 84, behavior: 'smooth'}); setTimeout(() => { if(cur === 0) tr.scrollTo({left: 0, behavior: 'smooth'}); }, 650); } }, 7200);
-  st.addEventListener('pointerdown', () => { if(st.classList.contains('ready')) return; ts.forEach(clearTimeout); st.classList.remove('pre','hello-on','unveil'); st.classList.add('ready'); showWelcome(1, inv); }, {once:true});
+  at(() => { gate.hidden = false; requestAnimationFrame(() => gate.classList.add('on')); }, 1000);
+  const finish = () => { ts.forEach(clearTimeout); st.classList.remove('pre','hello-on','unveil'); st.classList.add('ready'); showWelcome(1, inv); };
+  const enter = () => {
+    if(knocked) return; knocked = true; ts.forEach(clearTimeout); gate.classList.remove('on'); gate.classList.add('gone'); setTimeout(() => gate.hidden = true, 500);
+    st.classList.add('hello-on');
+    if(!muted){ audio(); try{ knockSound(); }catch(e){} themeOn(.3); }
+    at(() => st.classList.remove('hello-on'), 700);
+    at(() => { st.classList.add('unveil'); st.classList.remove('pre'); }, 1100);
+    at(() => { st.classList.add('ready'); showWelcome(1, inv); }, 3600);
+    at(() => st.classList.remove('unveil'), 4500);
+    /* a small nudge shows there is more street to the right */
+    at(() => { if(cur === 0 && !$('#sheet').classList.contains('up') && !$('.room.on')){ const tr = $('#track'); tr.scrollTo({left: 84, behavior: 'smooth'}); setTimeout(() => { if(cur === 0) tr.scrollTo({left: 0, behavior: 'smooth'}); }, 650); } }, 5500);
+    /* a second tap while the branches are parting skips straight to the street */
+    setTimeout(() => st.addEventListener('click', () => { if(!st.classList.contains('ready')) finish(); }, {once:true}), 350);
+  };
+  /* the whole opening screen is the door: a tap anywhere on it knocks (click, so that an iPhone counts it as a touch that may start sound) */
+  st.addEventListener('click', e => { if(!knocked && !(e.target.closest && e.target.closest('#mute'))) enter(); });
+  gate.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); enter(); } });
 })();

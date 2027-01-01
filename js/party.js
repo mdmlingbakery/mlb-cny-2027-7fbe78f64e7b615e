@@ -9,12 +9,12 @@
   let SECONDS = [60, 90, 120].includes(store.get('shout.secs', 90)) ? store.get('shout.secs', 90) : 90;
   const lenWords = () => LENS.find(l => l[0] === SECONDS)[2];
   /* every card has to be easy to act out with no words (Kien, 24 Dec 2026): things you can mime in a few seconds, nothing that needs explaining */
-  const SEEN = ['Mandarin oranges', 'A red packet', 'Lion dance', 'Firecrackers', 'Tossing yu sheng', 'Steamboat', 'Spring cleaning', 'Red lanterns', 'The God of Fortune', 'Beating the drum', 'Clashing the cymbals',
-    'Eating a pineapple tart', 'Opening a cookie tin', 'Peeling an orange', 'Giving two oranges', 'Receiving a red packet', 'Counting red packet money', 'Cracking melon seeds', 'Slurping noodles', 'Making dumplings',
-    'Using chopsticks', 'Pouring tea', 'Too full to eat more', 'Sweeping the floor', 'Washing the dishes', 'Grandma cooking', 'Hanging a lantern', 'Trying on new clothes', 'New shoes', 'A new haircut', 'Wearing a cheongsam',
-    'Playing mahjong', 'Playing cards', 'Sparklers', 'Watching fireworks', 'Taking a family photo', 'Taking a selfie', 'Singing a New Year song', 'Shouting huat ah',
-    'Falling asleep after lunch', 'Uncle asleep on the sofa', 'Staying up past midnight', 'A traffic jam', 'Queueing', 'Ringing the doorbell', 'Taking off your shoes', 'Carrying a heavy hamper', 'Bowing to the elders',
-    'Hugging grandma', 'Waving goodbye', 'A crying baby', 'Hiding from the aunties', 'A goat', 'A dragon', 'A tiger', 'A rabbit', 'A horse', 'A monkey', 'A rooster', 'A snake', 'A fish'];
+  const SEEN = ['Mandarin oranges', 'A red packet', 'Lion dance', 'Firecrackers', 'Tossing yu sheng', 'Steamboat', 'Spring cleaning', 'Red lanterns', 'The God of Fortune', 'Beating the drum', 
+    'Eating a pineapple ball', 'Opening a cookie tin', 'Peeling an orange', 'Giving two oranges', 'Receiving a red packet', 'Counting red packet money', 'Slurping noodles', 'Making dumplings',
+    'Using chopsticks', 'Pouring tea', 'Too full to eat more', 'Sweeping the floor', 'Washing the dishes', 'Grandma cooking', 'Hanging a lantern', 'Trying on new clothes', 'New shoes', 'A new haircut', 
+    'Playing mahjong', 'Playing cards', 'Taking a family photo', 'Taking a selfie', 'Singing a New Year song', 'Shouting huat ah',
+    'Falling asleep after lunch', 'Queueing', 'Ringing the doorbell', 'Taking off your shoes', 
+    'Hugging grandma', 'Waving goodbye', 'A goat', 'A dragon', 'A tiger', 'A rabbit', 'A horse', 'A monkey', 'A rooster', 'A snake', 'A fish'];
   /* extra greetings for the game only (the Say room keeps its shorter, sorted list). Common four character New Year wishes. */
   const HEARD = [['大吉大利','dà jí dà lì','Great luck and great profit'],['财源广进','cái yuán guǎng jìn','May wealth flow in from every side'],['龙马精神','lóng mǎ jīng shén','The vigour of a dragon and a horse'],
     ['学业进步','xué yè jìn bù','Progress in your studies'],['生意兴隆','shēng yì xīng lóng','A thriving business'],['笑口常开','xiào kǒu cháng kāi','May you always be smiling'],['花开富贵','huā kāi fù guì','Blossoms that bring wealth and honour'],
