@@ -50,7 +50,7 @@
         ho.m.forEach((m, mi) => { const t = titleFor(m), me = isSeat(hi, mi) || t[0] === '自己';
           h += `<li${me ? ' class="me"' : ''}><span>${esc(label(m))}</span><b>${me ? '你 You' : t.length ? t.join(' · ') : '问一问'}</b><small>${me ? '' : t.length ? t.map(pinyin).filter(Boolean).join(' · ') : 'ask the family'}</small></li>`; });
         if(!ho.m.length) h += '<li class="none"><span>Nobody here yet. Tap Edit to add them.</span></li>';
-        h += '</ul>' + (ho.m.length ? '<p class="t-tip">' + (asList ? '' : (shared ? 'Drag anyone to move them around. ' : 'Drag anyone to move them. Tap a face to add a name or photo. ')) + '<button class="link" data-view>' + (asList ? 'Show as a family tree' : 'Show as a list') + '</button>' + (!asList && ho.m.some(m => m.x != null) || ho.rx != null ? ' · <button class="link" data-tidy="' + hi + '">Tidy up</button>' : '') + '</p>' : '') + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
+        h += '</ul>' + (ho.m.length ? '<p class="t-tip">' + (asList ? '' : (shared ? 'Drag anyone to move them around. ' : 'Drag anyone to move them. Tap a face to add a name or photo. ')) + '<button class="link" data-view>' + (asList ? 'Show as a family tree' : 'Show as a list') + '</button>' + (!asList && ho.m.some(m => m.x != null) || ho.rx != null ? ' · <button class="link" data-tidy="' + hi + '">Tidy up</button>' : '') + '</p>' : '') + (ho.m.length > 1 ? '<button class="f-full" data-full="' + hi + '"><i></i><span>See The Whole Tree<small>Full screen. Zoom in, or turn it sideways.</small></span></button>' : '') + (ho.m.length ? '<button class="f-save" data-save="' + hi + '">Save This Cheat Sheet</button>' : '') + (g ? `<a class="f-gift" href="${STORE + g.url}" target="_blank" rel="noopener"><img src="assets/gifts/${g.img}.jpg" alt=""><span><small>Bringing</small>${esc(g.name)}</span></a>` : '') + '</article>';
       });
       h += '<div class="f-act">';
       if(!shared) h += '<button class="btn" id="f-send">Send The Link To The Family</button><p class="f-note">Whoever opens the link picks who they are and sees their own titles.</p>';
@@ -65,6 +65,7 @@
     }
     el.innerHTML = h + '</div>';
     $$('#room-family .f-tree').forEach(el => wireTree(el));
+    $$('[data-full]').forEach(b => b.onclick = () => openTree(+b.dataset.full));
     $$('[data-view]').forEach(b => b.onclick = () => { view = view === 'list' ? 'tree' : 'list'; store.set('fam.view', view); draw(); });
     $$('[data-tidy]').forEach(b => b.onclick = () => { const ho = fam.h[+b.dataset.tidy]; delete ho.rx; delete ho.ry; ho.m.forEach(m => { delete m.x; delete m.y; }); save(); draw(); });
     const on = (id, fn) => { const b = $(id); if(b) b.onclick = fn; };
@@ -326,6 +327,157 @@
     paint();
   }
 
+  /* ============================================================
+     THE WHOLE TREE (1 Jan 2027, Kien: let them see the whole family properly, full screen and sideways).
+     A real family tree, as wide as the family needs: grandparents on top, each couple side by side, children under their parents.
+     It opens over the whole screen, and is moved with one finger and zoomed with two. "Turn Sideways" lays it along the long side
+     of the phone for anyone whose screen is locked upright.
+     The list only stores each person as a path from the one who made it (dad's elder brother's wife), so:
+       - two people with the same description (two elder brothers) sit side by side, and a wife or child is drawn under the first of them;
+       - someone described through a person who is not on the list (a cousin, with no uncle listed) gets a faint placeholder for that person.
+     ============================================================ */
+  const TCW = 96, TGH = 152, TPAD = 44;
+  function bigTree(ho, hi){
+    const P = {}, K = p => p.join(','), at = q => P[K(q)] || [], everyone = [];
+    const add = (p, m, mi) => { const x = {p, m, mi, ghost:!m}; (P[K(p)] = P[K(p)] || []).push(x); x.first = P[K(p)].length === 1; everyone.push(x); return x; };
+    const R = add([], null, -1); R.root = 1; R.ghost = false;
+    ho.m.forEach((m, mi) => add(m.p, m, mi));
+    ho.m.forEach(m => { for(let i = 1; i < m.p.length; i++){ const q = m.p.slice(0, i); if(!at(q).length) add(q, null, -1); } });
+    const take = (q, ks) => { const out = []; ks.forEach(k => at(q.concat(k)).forEach(x => { if(!x.used){ x.used = 1; out.push(x); } })); return out; };
+    const withSibs = out => { for(let i = 0; i < out.length; i++) if(out[i].first) take(out[i].p, [2,3,4,5]).forEach(x => out.push(x)); return out; };
+    const sibs = (q, ks) => withSibs(take(q, ks)), kids = q => withSibs(take(q, [8,9]));
+    function unit(x){ x.used = 1; const u = {people:[x], kids:[]}; if(!x.first) return u;
+      take(x.p, [6,7]).forEach(s => { u.people.push(s); if(s.first) kids(s.p).forEach(c => u.kids.push(unit(c))); });
+      kids(x.p).forEach(c => u.kids.push(unit(c))); return u; }
+    const size = u => { u.kids.forEach(size); u.pw = u.people.length; u.w = Math.max(u.pw, u.kids.reduce((n, k) => n + k.w, 0), 1); };
+    const head = u => u.people.length ? u.people[0] : head(u.kids[0]);
+    let cur = null;
+    const put = (x, px, g) => { x.x = px; x.g = g; cur.push(x); };
+    function place(u, x, g){ const kg = u.people.length ? g + 1 : g, kw = u.kids.reduce((n, k) => n + k.w, 0); let kx = x + (u.w - kw) / 2;
+      u.kids.forEach(k => { place(k, kx, kg); kx += k.w; });
+      if(!u.people.length) return;
+      let cx = u.kids.length ? (head(u.kids[0]).x + head(u.kids[u.kids.length - 1]).x) / 2 : x + u.w / 2;
+      cx = Math.min(x + u.w - u.pw / 2, Math.max(x + u.pw / 2, cx));
+      u.people.forEach((p, i) => put(p, cx - u.pw / 2 + i + .5, g)); }
+    function lineage(X, link){ const q = X.p, L = [], nodes = cur = [], all = [];
+      const walk = u => { if(u.people.length > 1) L.push({couple:u.people}); if(u.kids.length){ const hs = u.kids.map(head); if(u.people.length) L.push({from:u.people, to:hs}); else if(hs.length > 1) L.push({bracket:hs}); } u.kids.forEach(walk); };
+      const xu = link ? {people:[{link:X, p:X.p}], kids:[]} : unit(X);
+      const el = sibs(q, [2,4]).map(unit), yo = sibs(q, [3,5]).map(unit), top = {people:[], kids:el.concat([xu], yo)};
+      let F = at(q.concat(0)).find(x => !x.used), M = at(q.concat(1)).find(x => !x.used);
+      if(F && F.first && !M) M = at(F.p.concat(7)).find(x => !x.used); if(M && M.first && !F) F = at(M.p.concat(6)).find(x => !x.used);
+      if(!F && !M){ size(top); place(top, 0, 0); all.push(top); }
+      else { [F, M].forEach(x => { if(x){ x.used = 1; top.people.push(x); } });
+        [F, M].forEach(x => { if(x && x.first) kids(x.p).forEach(c => top.kids.push(unit(c))); });
+        const fs = F && F.first ? sibs(F.p, [2,3,4,5]).map(unit) : [], ms = M && M.first ? sibs(M.p, [2,3,4,5]).map(unit) : [];
+        let x = 0; fs.concat([top], ms).forEach(u => { size(u); place(u, x, -1); x += u.w; all.push(u); });
+        const gp = (child, group) => { if(!child || !child.first) return null; const pp = [at(child.p.concat(0)).find(x => !x.used), at(child.p.concat(1)).find(x => !x.used)].filter(Boolean);
+          if(!pp.length){ if(group.length) L.push({bracket:group.map(head).concat([child])}); return null; }
+          pp.forEach(x => { x.used = 1; }); const hs = group.map(u => head(u).x).concat([child.x]); return {pp, c:(Math.min.apply(null, hs) + Math.max.apply(null, hs)) / 2, to:group.map(head).concat([child])}; };
+        const PF = gp(F, fs), PM = gp(M, ms), hasUp = x => x.first && (at(x.p.concat(0)).length || at(x.p.concat(1)).length);
+        if(PF && PM){ const need = (PF.pp.concat(PM.pp).some(hasUp) ? 4.5 : (PF.pp.length + PM.pp.length) / 2 + .3) - (PM.c - PF.c); if(need > 0){ PF.c -= need / 2; PM.c += need / 2; } }
+        [PF, PM].forEach(g => { if(!g) return; g.pp.forEach((x, i) => put(x, g.c - g.pp.length / 2 + i + .5, -2)); L.push({from:g.pp, to:g.to}); if(g.pp.length > 1) L.push({couple:g.pp}); });
+        /* great-uncles and great-aunts go on the outside of their side; great-grandparents sit over the grandparent they belong to */
+        [PF, PM].forEach(g => { if(!g) return; g.pp.forEach((x, i) => { if(!x.first) return;
+          sibs(x.p, [2,3,4,5]).map(unit).forEach(u => { size(u); const xs = nodes.map(n => n.x); if(g === PF) place(u, Math.min.apply(null, xs) - .5 - u.w, -2); else place(u, Math.max.apply(null, xs) + .5, -2); all.push(u); L.push({bracket:[head(u), x]}); });
+          const pp = [at(x.p.concat(0)).find(y => !y.used), at(x.p.concat(1)).find(y => !y.used)].filter(Boolean); if(!pp.length) return;
+          const c = g.pp.length > 1 ? x.x + (i ? .62 : -.62) : x.x; pp.forEach((y, j) => { y.used = 1; put(y, c - pp.length / 2 + j + .5, -3); }); L.push({from:pp, to:[x]}); if(pp.length > 1) L.push({couple:pp}); }); });
+      }
+      all.forEach(walk); return {nodes, L, who:X}; }
+    const trees = [lineage(R)];
+    /* a husband's or wife's own family is a second tree beside the first, with that person shown again (dashed) as its link */
+    for(let guard = 0; guard < 6; guard++){ const s = everyone.find(x => x.used && x.first && !x.linked && x.p.length && x.p[x.p.length - 1] > 5 && x.p[x.p.length - 1] < 8 && [0,1,2,3,4,5].some(k => at(x.p.concat(k)).some(y => !y.used)));
+      if(!s) break; s.linked = 1; trees.push(lineage(s, true)); }
+    const rest = everyone.filter(x => !x.used && !x.ghost);
+    /* onto one sheet, in pixels */
+    const nameOf = x => x.root ? (fam.me || (shared ? 'Sender' : 'Me')) : x.m ? label(x.m) : chainShort(keysOf(x.p));
+    const gmin = Math.min.apply(null, trees.map(t => Math.min.apply(null, t.nodes.map(n => n.g)))), gmax = Math.max.apply(null, trees.map(t => Math.max.apply(null, t.nodes.map(n => n.g))));
+    const TOP = TPAD + (trees.length > 1 ? 34 : 0), Y = g => TOP + (g - gmin) * TGH, out = {nodes:[], paths:[], labels:[]}; let ox = 0;
+    trees.forEach(t => { const xs = t.nodes.map(n => n.x), x0 = Math.min.apply(null, xs) - .5, w = Math.max.apply(null, xs) + .5 - x0, X = x => TPAD + (ox + x - x0) * TCW;
+      if(trees.length > 1) out.labels.push({x:TPAD + (ox + w / 2) * TCW, y:TPAD - 4, t:nameOf(t.who) + "'s family"});
+      t.nodes.forEach(n => out.nodes.push({n, px:X(n.x), py:Y(n.g)}));
+      t.L.forEach(l => { if(l.couple){ for(let i = 1; i < l.couple.length; i++) out.paths.push('M' + (X(l.couple[i - 1].x) + 30) + ' ' + (Y(l.couple[i].g) + 28) + 'H' + (X(l.couple[i].x) - 30)); return; }
+        const to = l.to || l.bracket, bus = Y(to[0].g) - 15, xs = to.map(k => X(k.x)); let d = '';
+        if(l.from){ const a = l.from[0], two = l.from.length > 1, sx = two ? (X(a.x) + X(l.from[1].x)) / 2 : X(a.x); xs.push(sx); d += 'M' + sx + ' ' + (Y(a.g) + (two ? 28 : 112)) + 'V' + bus; }
+        d += 'M' + Math.min.apply(null, xs) + ' ' + bus + 'H' + Math.max.apply(null, xs); to.forEach(k => { d += 'M' + X(k.x) + ' ' + bus + 'V' + (Y(k.g) - 5); }); out.paths.push(d); });
+      ox += w + 1.1; });
+    let W = TPAD * 2 + (ox - 1.1) * TCW, H = Y(gmax) + 122 + TPAD;
+    if(rest.length){ out.labels.push({x:TPAD + Math.min(rest.length, 12) * TCW / 2, y:H - TPAD + 18, t:'Also on the list'});
+      rest.forEach((x, i) => out.nodes.push({n:x, px:TPAD + (i % 12 + .5) * TCW, py:H - TPAD + 34 + Math.floor(i / 12) * TGH}));
+      H += 34 + Math.ceil(rest.length / 12) * TGH; W = Math.max(W, TPAD * 2 + Math.min(rest.length, 12) * TCW); }
+    out.W = Math.ceil(W); out.H = Math.ceil(H);
+    /* what each person shows: the same name, title and pinyin as everywhere else, from whoever "I am" is set to */
+    out.nodes.forEach(o => { const x = o.n.link || o.n; o.link = !!o.n.link; o.ghost = !!x.ghost; o.name = nameOf(x);
+      if(x.root){ const t = seat ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(v => pinyin(v) && v.length <= 4); o.me = !seat; o.cn = seat ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = seat && ok ? pinyin(t[0]) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = seat && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
+      else { const t = titleFor(x.m || {p:x.p}); o.me = !!(x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
+    return out; }
+
+  function openTree(hi){ const ho = fam.h[hi]; if(!ho) return; const T = bigTree(ho, hi), old = document.getElementById('tv'); if(old) old.remove();
+    const tv = document.createElement('div'); tv.id = 'tv'; tv.className = 'tv';
+    tv.innerHTML = `<div class="tv-in"><header><div><b>${esc(ho.n)}</b><span>${ho.m.length + 1} people · one finger to move, two to zoom</span></div><button type="button" id="tv-x">Close</button></header>
+      <div class="tv-port"><div class="tv-stage" style="width:${T.W}px;height:${T.H}px"><svg width="${T.W}" height="${T.H}" viewBox="0 0 ${T.W} ${T.H}" aria-hidden="true">${T.paths.map(d => '<path d="' + d + '"/>').join('')}</svg>
+        ${T.labels.map(l => '<em class="tv-l" style="left:' + l.x + 'px;top:' + l.y + 'px">' + esc(l.t) + '</em>').join('')}
+        ${T.nodes.map(o => '<div class="tn tvn' + (o.me ? ' me' : '') + (o.ghost ? ' ghost' : '') + (o.link ? ' lk' : '') + '" style="left:' + (o.px - 40) + 'px;top:' + o.py + 'px"><i style="background-image:url(' + o.src + ')"></i><span>' + esc(o.name) + '</span><b>' + o.cn + '</b><small>' + (o.ghost ? 'not on this list' : o.sub) + '</small></div>').join('')}</div><div class="tv-card" hidden></div></div>
+      <footer><button type="button" id="tv-out" aria-label="Zoom out">−</button><button type="button" id="tv-fit">Fit</button><button type="button" id="tv-in" aria-label="Zoom in">+</button><button type="button" id="tv-rot">Turn Sideways</button><button type="button" id="tv-save">Save Picture</button></footer></div>`;
+    document.body.appendChild(tv);
+    const box = tv.querySelector('.tv-in'), port = tv.querySelector('.tv-port'), stage = tv.querySelector('.tv-stage'), st = {s:1, x:0, y:0, rot:false, touched:false};
+    const apply = () => { stage.style.transform = 'translate(' + st.x.toFixed(1) + 'px,' + st.y.toFixed(1) + 'px) scale(' + st.s.toFixed(4) + ')'; };
+    const clampS = s => Math.max(.16, Math.min(2.4, s));
+    function frame(){ const wide = innerWidth > innerHeight; tv.querySelector('#tv-rot').hidden = wide && !st.rot; if(wide && st.rot) st.rot = false;
+      box.style.cssText = st.rot ? 'width:' + innerHeight + 'px;height:' + innerWidth + 'px;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)' : '';
+      tv.querySelector('#tv-rot').textContent = st.rot ? 'Turn Upright' : 'Turn Sideways'; box.classList.toggle('short', (st.rot ? innerWidth : innerHeight) < 520); box.classList.toggle('tight', (st.rot ? innerHeight : innerWidth) < 700); }
+    function fit(){ const w = port.clientWidth, h = port.clientHeight, all = Math.min(w / T.W, h / T.H); st.s = Math.max(.38, Math.min(1.2, all));
+      if(all >= .38){ st.x = (w - T.W * st.s) / 2; st.y = (h - T.H * st.s) / 2; }
+      else { const me = T.nodes.find(o => o.me) || T.nodes[0]; st.x = Math.min(0, Math.max(w - T.W * st.s, w / 2 - me.px * st.s)); st.y = T.H * st.s <= h ? (h - T.H * st.s) / 2 : Math.min(0, Math.max(h - T.H * st.s, h / 2 - (me.py + 50) * st.s)); if(T.W * st.s <= w) st.x = (w - T.W * st.s) / 2; }
+      apply(); }
+    const whole = () => { const w = port.clientWidth, h = port.clientHeight; st.s = clampS(Math.min(w / T.W, h / T.H)); st.x = (w - T.W * st.s) / 2; st.y = (h - T.H * st.s) / 2; apply(); };
+    const loc = e => { if(!st.rot){ const r = port.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; } return {x:e.clientY - port.offsetLeft, y:innerWidth - e.clientX - port.offsetTop}; };
+    const zoomAt = (p, f) => { const ns = clampS(st.s * f); st.x = p.x - (p.x - st.x) * ns / st.s; st.y = p.y - (p.y - st.y) * ns / st.s; st.s = ns; apply(); };
+    const pts = new Map(), card = tv.querySelector('.tv-card'), els = [...tv.querySelectorAll('.tvn')]; let tap = null;
+    /* a tap on a face brings up that person in large type: the tree is small when the whole family is on screen */
+    function pick(p){ const sx = (p.x - st.x) / st.s, sy = (p.y - st.y) / st.s, i = T.nodes.findIndex(o => Math.abs(sx - o.px) < 46 && sy > o.py - 8 && sy < o.py + 114); els.forEach(e => e.classList.remove('sel'));
+      if(i < 0){ card.hidden = true; return; } const o = T.nodes[i]; els[i].classList.add('sel'); clack();
+      card.innerHTML = '<i style="background-image:url(' + o.src + ')"></i><div><small>' + esc(o.name) + '</small><b' + (o.me ? ' class="me"' : '') + '>' + o.cn + (o.more ? '<u> · ' + o.more + '</u>' : '') + '</b><span>' + [o.sub, o.en].filter(Boolean).join('  ·  ') + '</span>' + (o.ghost ? '<em>Not on this list. Shown so the family lines join up.</em>' : o.link ? '<em>Shown twice: beside their husband or wife, and here with their own family.</em>' : '') + '</div>'; card.hidden = false; }
+    port.addEventListener('pointerdown', e => { const p = loc(e); tap = pts.size ? null : {x:p.x, y:p.y, far:0}; pts.set(e.pointerId, p); try{ port.setPointerCapture(e.pointerId); }catch(x){} });
+    port.addEventListener('pointermove', e => { if(!pts.has(e.pointerId)) return; const was = pts.get(e.pointerId), now = loc(e); st.touched = true; if(tap) tap.far = Math.max(tap.far, Math.hypot(now.x - tap.x, now.y - tap.y)); if(tap && tap.far < 8 && pts.size === 1){ return; }
+      if(pts.size === 1){ st.x += now.x - was.x; st.y += now.y - was.y; apply(); }
+      else { const o = [...pts.entries()].find(v => v[0] !== e.pointerId)[1], d0 = Math.hypot(was.x - o.x, was.y - o.y) || 1, d1 = Math.hypot(now.x - o.x, now.y - o.y) || 1;
+        st.x += (now.x - was.x) / 2; st.y += (now.y - was.y) / 2; zoomAt({x:(now.x + o.x) / 2, y:(now.y + o.y) / 2}, d1 / d0); }
+      pts.set(e.pointerId, now); });
+    const drop = e => { const had = pts.has(e.pointerId); pts.delete(e.pointerId); if(had && e.type === 'pointerup' && tap && tap.far < 8 && !pts.size) pick(tap); tap = null; }; port.addEventListener('pointerup', drop); port.addEventListener('pointercancel', drop);
+    port.addEventListener('wheel', e => { e.preventDefault(); st.touched = true; zoomAt(loc(e), e.deltaY < 0 ? 1.12 : 1 / 1.12); }, {passive:false});
+    const mid = () => ({x:port.clientWidth / 2, y:port.clientHeight / 2});
+    const resize = () => { if(!tv.isConnected){ removeEventListener('resize', resize); return; } frame(); fit(); };
+    const close = () => { tv.remove(); removeEventListener('resize', resize); removeEventListener('keydown', key); };
+    const key = e => { if(e.key === 'Escape') close(); };
+    tv.querySelector('#tv-x').onclick = close; tv.querySelector('#tv-in').onclick = () => zoomAt(mid(), 1.3); tv.querySelector('#tv-out').onclick = () => zoomAt(mid(), 1 / 1.3);
+    tv.querySelector('#tv-fit').onclick = whole; tv.querySelector('#tv-rot').onclick = () => { st.rot = !st.rot; frame(); fit(); pip(520); };
+    tv.querySelector('#tv-save').onclick = async () => { toast('Making your family tree'); const cv = await paintTree(ho, T), b = await new Promise(r => cv.toBlob(r, 'image/png')); if(!b){ toast('Could not make the picture on this phone.'); return; }
+      share({title:ho.n, text:ho.n + ': the whole family tree.', url:SITE_URL, files:[new File([b], 'family-tree-wide.png', {type:'image/png'})]}); };
+    addEventListener('resize', resize); addEventListener('keydown', key); frame(); fit(); tv.tvState = st; tv.tvTree = T; pip(620);
+    if(innerWidth < innerHeight && T.W > T.H * 1.3) tv.querySelector('#tv-rot').classList.add('nudge'); }
+
+  /* the same tree as one wide picture, to keep or send */
+  async function paintTree(ho, T){ const HEAD = 150, FOOT = 84, k = Math.min(2, Math.sqrt(13e6 / (T.W * (T.H + HEAD + FOOT)))), cv = document.createElement('canvas'); cv.width = Math.round(T.W * k); cv.height = Math.round((T.H + HEAD + FOOT) * k);
+    const x = cv.getContext('2d'); x.scale(k, k); const W = T.W, H = T.H + HEAD + FOOT;
+    try{ await Promise.all([document.fonts.load('900 16px "Noto Serif SC"', T.nodes.map(o => o.cn).join('') + '先拜年再吃饼'), document.fonts.load('700 14px Inter'), document.fonts.load('500 14px Inter')]); }catch(e){}
+    const faces = await Promise.all(T.nodes.map(o => loadImg(o.src)));
+    x.fillStyle = '#FFF7E6'; x.fillRect(0, 0, W, H); x.fillStyle = '#E5AC3E'; x.fillRect(0, 0, W, 10);
+    x.textAlign = 'center'; x.fillStyle = '#E3372A'; x.font = '900 26px "Noto Serif SC", serif'; x.fillText('先拜年，再吃饼', W / 2, 56);
+    x.fillStyle = '#16324A'; x.font = '700 30px Inter, sans-serif'; x.fillText(ho.n, W / 2, 98, W - 60);
+    const who = seat ? label(fam.h[seat.h].m[seat.m]) : (fam.me || ''); x.fillStyle = '#4E3C37'; x.font = '500 14px Inter, sans-serif'; x.fillText([HOUSE_WHEN[ho.w], who ? 'what ' + who + ' calls everyone' : 'what to call everyone'].filter(Boolean).join('  ·  '), W / 2, 124, W - 60);
+    x.save(); x.translate(0, HEAD); x.strokeStyle = '#E5AC3E'; x.lineWidth = 2.5; x.lineCap = 'round'; x.lineJoin = 'round'; x.globalAlpha = .9; T.paths.forEach(d => x.stroke(new Path2D(d))); x.globalAlpha = 1;
+    x.fillStyle = '#1E7C84'; x.font = '700 12px Inter, sans-serif'; T.labels.forEach(l => x.fillText(l.t.toUpperCase(), l.x, l.y + 12));
+    T.nodes.forEach((o, i) => { const cx = o.px, cy = o.py + 28, r = 28; x.globalAlpha = o.ghost ? .45 : 1;
+      x.fillStyle = o.me ? '#1E7C84' : '#E5AC3E'; x.beginPath(); x.arc(cx, cy, r + 4.5, 0, 7); x.fill(); x.fillStyle = '#FFFDF7'; x.beginPath(); x.arc(cx, cy, r + 3, 0, 7); x.fill(); x.fillStyle = '#F6E7C6'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+      if(o.link){ x.save(); x.strokeStyle = '#1E7C84'; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.arc(cx, cy, r + 9, 0, 7); x.stroke(); x.restore(); }
+      const im = faces[i]; if(im && im.width && !o.ghost){ const s = Math.max(2 * r / im.width, 2 * r / im.height), dw = im.width * s, dh = im.height * s; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.drawImage(im, cx - dw / 2, cy - r, dw, dh); x.restore(); }
+      x.lineWidth = 5; x.strokeStyle = '#FFF7E6'; x.lineJoin = 'round';
+      const txt = (t, font, col, y) => { x.font = font; x.fillStyle = col; x.strokeText(t, cx, y, TCW - 6); x.fillText(t, cx, y, TCW - 6); };
+      txt(o.name, '600 11.5px Inter, sans-serif', '#16324A', o.py + 75); if(o.me) txt(o.cn, '700 12.5px Inter, sans-serif', '#1E7C84', o.py + 92); else txt(o.cn, '900 16px "Noto Serif SC", serif', '#E3372A', o.py + 93);
+      txt(o.ghost ? 'not on this list' : o.sub, '400 9.5px Inter, sans-serif', '#4E3C37', o.py + 106); x.globalAlpha = 1; });
+    x.restore(); x.textAlign = 'left'; x.fillStyle = '#16324A'; x.font = '700 13px Inter, sans-serif'; x.fillText('拜年见面礼  The Visiting Guide', 28, H - 44); x.fillStyle = '#4E3C37'; x.font = '400 11px Inter, sans-serif'; x.fillText(SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), 28, H - 26);
+    return cv; }
+
   ROOMS.family = {
     open(arg){
       if(arg && arg.shared){ const f = unpack(arg.shared); if(f){ fam = f; shared = true; seat = null; draw(); if(!store.get('seen-' + pack(fam).slice(0,12))) setTimeout(() => { if(shared && !seat) pickSeat(); }, 900);   /* a relative opening the link is asked who they are, so the titles are theirs from the start */
@@ -333,7 +485,7 @@
       if(!shared || !(arg && arg.keep)){ shared = false; fam = store.get('family', null); seat = null; }
       draw();
     },
-    paint: (hi, kind) => paintSheet(hi, kind),   /* test hook: the cheat sheet picture */
+    paint: (hi, kind) => paintSheet(hi, kind), tree: hi => bigTree(fam.h[hi], hi), openTree, paintTree: hi => paintTree(fam.h[hi], bigTree(fam.h[hi], hi)),   /* test hook: the cheat sheet picture */
     most: () => { const f = store.get('family', null); return f && f.h ? f.h.reduce((n,h) => Math.max(n, h.m ? h.m.length : 0), 0) : 0; }   /* the fullest house: three people or more earns the tickets */
   };
 })();

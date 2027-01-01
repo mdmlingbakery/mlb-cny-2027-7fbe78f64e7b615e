@@ -1198,3 +1198,51 @@ a.btn{text-decoration:none;text-align:center}
 .tl:not(.box){background:linear-gradient(90deg,transparent,rgba(30,127,134,.1) 25%,rgba(30,127,134,.1) 75%,transparent)}
 .tl.box{border-radius:14px;background:rgba(229,172,62,.1);box-shadow:inset 0 0 0 1px rgba(184,138,46,.26)}
 .tn span,.tn b,.tn small{text-shadow:0 0 2px #FFFBEF,0 0 3px #FFFBEF,0 0 5px #FFFBEF,0 0 7px #FFFBEF}
+
+/* ---- the whole tree, full screen (1 Jan 2027) ---- */
+.f-full{display:flex;align-items:center;justify-content:center;gap:9px;width:calc(100% - 28px);margin:2px 14px 12px;padding:11px 12px;border:0;border-radius:12px;background:#FFF9EA;box-shadow:inset 0 0 0 1.5px var(--teal);color:var(--teal);font:700 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
+.f-full span{text-align:left;line-height:1.3}.f-full small{display:block;font-weight:500;letter-spacing:.01em;text-transform:none;font-size:11px;color:var(--cocoa);opacity:.85}
+.f-full i{width:15px;height:15px;flex:none;background:linear-gradient(var(--teal),var(--teal)) 0 0/6px 2px no-repeat,linear-gradient(var(--teal),var(--teal)) 0 0/2px 6px no-repeat,linear-gradient(var(--teal),var(--teal)) 100% 100%/6px 2px no-repeat,linear-gradient(var(--teal),var(--teal)) 100% 100%/2px 6px no-repeat,linear-gradient(var(--teal),var(--teal)) 100% 0/6px 2px no-repeat,linear-gradient(var(--teal),var(--teal)) 100% 0/2px 6px no-repeat,linear-gradient(var(--teal),var(--teal)) 0 100%/6px 2px no-repeat,linear-gradient(var(--teal),var(--teal)) 0 100%/2px 6px no-repeat}
+.tv{position:fixed;inset:0;z-index:400;background:#FFF7E6;overflow:hidden;animation:tvin .28s ease-out}
+@keyframes tvin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.tv-in{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column}
+.tv header{flex:none;display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 14px 9px;background:#FFFDF7;box-shadow:0 1px 0 rgba(184,138,46,.35),0 6px 14px rgba(22,50,74,.06);position:relative;z-index:2}
+.tv header div{flex:1;min-width:0}.tv header b{display:block;font-size:16px;font-weight:700;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv header span{display:block;font-size:11px;color:var(--cocoa);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv button{border:0;font:700 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border-radius:999px;padding:10px 14px;background:#FFF3D6;color:var(--navy);box-shadow:inset 0 0 0 1.5px rgba(184,138,46,.5);-webkit-tap-highlight-color:transparent}
+.tv #tv-x{background:var(--navy);color:#FFF6DC;box-shadow:none}
+.tv-port{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 0,#FFFBEF,#FFF3D9 75%)}
+.tv-port:active{cursor:grabbing}
+.tv-stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.tv-stage svg{position:absolute;left:0;top:0;pointer-events:none}
+.tv-stage path{fill:none;stroke:var(--mustard);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.tvn{cursor:inherit;pointer-events:none;transition:none}
+.tvn.ghost i{background-image:none!important;background:#FBF1D9;box-shadow:0 0 0 3px #FFFDF7,0 0 0 1.5px transparent;outline:2px dashed rgba(184,138,46,.7);outline-offset:3px}
+.tvn.ghost span,.tvn.ghost b,.tvn.ghost small{opacity:.55}.tvn.ghost span{font-style:italic}
+.tvn.lk i{outline:2px dashed var(--teal);outline-offset:5px}
+.tv-l{position:absolute;transform:translateX(-50%);font-style:normal;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);white-space:nowrap}
+.tv footer{flex:none;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 10px max(10px,env(safe-area-inset-bottom));background:#FFFDF7;box-shadow:0 -1px 0 rgba(184,138,46,.35);position:relative;z-index:2}
+.tv #tv-in,.tv #tv-out{width:40px;padding:10px 0;font-size:17px;line-height:1;letter-spacing:0}
+.tv #tv-save{background:var(--teal);color:#fff;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.tv{animation:none}}
+
+.tvn.sel i{box-shadow:0 0 0 3px #FFFDF7,0 0 0 6px var(--red),0 6px 14px rgba(22,50,74,.25)}
+.tv-card{position:absolute;left:10px;right:10px;bottom:10px;max-width:420px;margin:0 auto;display:flex;align-items:center;gap:13px;padding:10px 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px rgba(184,138,46,.45),0 12px 26px rgba(22,50,74,.18);z-index:2;pointer-events:none}
+.tv-card[hidden]{display:none}
+.tv-card i{flex:none;width:58px;height:58px;border-radius:50%;background:#F6E7C6 center top/cover no-repeat;box-shadow:0 0 0 3px #FFFDF7,0 0 0 4.5px var(--mustard)}
+.tv-card div{min-width:0}.tv-card small{display:block;font-size:13px;font-weight:600;color:var(--navy)}
+.tv-card b{display:block;font-family:'Noto Serif SC',serif;font-weight:900;font-size:27px;line-height:1.15;color:var(--red)}.tv-card b.me{font-family:Inter,sans-serif;font-size:20px;color:var(--teal)}
+.tv-card b u{text-decoration:none;font-size:17px;opacity:.75}
+.tv-card span{display:block;font-size:13px;color:var(--cocoa)}.tv-card em{display:block;font-style:normal;font-size:11.5px;color:var(--teal);margin-top:2px}
+.tv #tv-rot.nudge{animation:tvnudge 1.6s ease-in-out 3 .5s}
+@keyframes tvnudge{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(184,138,46,.5)}50%{box-shadow:inset 0 0 0 2px var(--teal),0 0 0 5px rgba(30,124,132,.18)}}
+@media (prefers-reduced-motion:reduce){.tv #tv-rot.nudge{animation:none}}
+
+/* sideways or a phone held on its side: little height, so the buttons move up beside the title and the tree gets the room */
+.tv-in.short header{padding:7px 12px 7px;min-height:50px}.tv-in.short header span{display:none}.tv-in.short header div{max-width:26%}
+.tv-in.short footer{position:absolute;top:7px;right:104px;padding:0;background:none;box-shadow:none;flex-wrap:nowrap;gap:6px;z-index:3}
+.tv-in.short button{padding:9px 11px;font-size:10px;letter-spacing:.1em}.tv-in.short #tv-in,.tv-in.short #tv-out{width:34px;padding:9px 0;font-size:15px}
+.tv-in.short .tv-card{left:auto;right:10px;bottom:8px;margin:0;padding:7px 14px 7px 9px;gap:10px;max-width:300px}
+.tv-in.short .tv-card i{width:44px;height:44px}.tv-in.short .tv-card b{font-size:21px}.tv-in.short .tv-card span{font-size:12px}
+.tv-in.short.tight header div{visibility:hidden}.tv-in.short.tight footer{right:auto;left:10px}
+.tv header #tv-x{margin-left:auto;flex:none}
