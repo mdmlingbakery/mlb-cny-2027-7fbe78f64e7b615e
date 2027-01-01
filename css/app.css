@@ -1423,3 +1423,12 @@ a.btn{text-decoration:none;text-align:center}
 @keyframes knockpulse{0%,100%{transform:translate(-50%,0) scale(1)}50%{transform:translate(-50%,0) scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.knockgate,.knockgate.on{animation:none;transition:none}}
 .knockgate[hidden]{display:none!important}
+
+/* At The Door: illustrated plants instead of drawn circles (2 Jan 2027). Built by build_door_plants.py */
+#room-door .dr-pot{bottom:8px;width:58px;height:84px;border-radius:0;box-shadow:none;background:url(../assets/door/kumquat.webp) 50% 100%/contain no-repeat;filter:drop-shadow(0 3px 2px rgba(22,50,74,.22))}
+#room-door .dr-pot::before{content:none}
+#room-door .dr-pot.l{left:5px}#room-door .dr-pot.r{right:5px;transform:scaleX(-1)}
+#room-door .doorway.h1 .dr-pot,#room-door .doorway.h4 .dr-pot{background-image:url(../assets/door/blossom.webp);height:92px}
+#room-door .doorway.h2 .dr-pot,#room-door .doorway.h5 .dr-pot{background-image:url(../assets/door/mum.webp)}
+@media (max-width:350px){#room-door .dr-pot{width:42px;height:62px}#room-door .dr-pot.l{left:2px}#room-door .dr-pot.r{right:2px}#room-door .doorway.h1 .dr-pot,#room-door .doorway.h4 .dr-pot{height:68px}}
+@media (max-height:600px){#room-door .dr-pot{width:44px;height:64px}}
