@@ -13,7 +13,7 @@
   const pack = f => b64.enc([f.n, f.s, f.h.map(h => [h.n, h.w, h.g || '', h.m.map(m => [m.p.join(''), m.n || ''])]), f.me || '']);
   const unpack = s => { const d = b64.dec(s); if(!Array.isArray(d)) return null;
     try{ return {n:String(d[0] || '').slice(0,40), me:String(d[3] || '').slice(0,24), s:d[1] ? 1 : 0, h:d[2].slice(0,12).map(h => ({n:String(h[0]).slice(0,40), w:+h[1] || 0, g:GIFTS[h[2]] ? h[2] : '', m:h[3].slice(0,60).map(m => ({p:String(m[0]).split('').map(Number).filter(i => KEYS[i]).slice(0,5), n:String(m[1] || '').slice(0,24)})).filter(m => m.p.length)}))}; }catch(e){ return null; } };
-  const save = () => { if(shared) return; const was = ROOMS.family.most(); store.set('family', fam); const now = ROOMS.family.most();
+  const save = () => { if(shared) return; const was = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0); store.set('family', fam); const now = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0);
     /* the list's two tickets arrive the moment a house has its third person */
     if(was < 3 && now >= 3 && window.syncTickets){ if(!syncTickets() && RN.state === 'open' && !(window.drawState && drawState().ticket)) toast('Three people on the list: two chances in the lucky draw are waiting. Tap Enter The Lucky Draw.'); }
     if(window.paintChip) paintChip(); };
@@ -57,7 +57,7 @@
       h += '<button class="btn line" id="f-play"' + (people() < 4 ? ' disabled' : '') + '>Play Our Family\'s Challenge</button>';
       if(people() < 4) h += '<p class="f-note">Add four people or more to unlock your family\'s own challenge.</p>';
       if(shared) h += '<button class="btn jade" id="f-own">Make My Own List</button>';
-      else { const dn = ROOMS.family.most(), inn = (window.drawState && drawState().ticket);
+      else { const dn = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0), inn = (window.drawState && drawState().ticket);
         if(RN.state === 'open' || inn) h += '<button class="btn jade" id="f-draw">' + (inn ? 'See My Ticket' : 'Enter The Lucky Draw') + '</button>';
         if(RN.state === 'open') h += '<p class="f-note">' + (dn >= 3 ? 'This list is worth two chances in the lucky draw, this week and every week.' : 'A house with three people or more is worth two chances in the weekly lucky draw. Yours has ' + dn + '.') + '</p>';
         h += '<button class="link" id="f-add">Add another house</button><button class="link" id="f-clear">Start over</button>'; }

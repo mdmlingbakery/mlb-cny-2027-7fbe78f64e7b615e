@@ -125,7 +125,7 @@
   }
   const still_ = (src, sw, sh, mirror) => { const k = Math.min(1, 2200 / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); const g = c.getContext('2d'); if(mirror){ g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(src, 0, 0, c.width, c.height); return c; };
   function fit(){ const ws = R().querySelectorAll('.view:not([hidden]) .ph-wrap'); ws.forEach(w => { const s = w.querySelector('.ph-stage'); s.style.width = s.style.height = '0px'; });   /* measure the room first, so the last picture's size cannot hold the layout open */
-    ws.forEach(w => { const s = w.querySelector('.ph-stage'), ar = +(s.dataset.ar || .8), width = Math.max(w.classList.contains('ph-chute') ? 56 : 90, Math.min(w.clientWidth, w.clientHeight * ar)); s.style.width = width + 'px'; s.style.height = (width / ar) + 'px'; }); }
+    ws.forEach(w => { const s = w.querySelector('.ph-stage'), ar = +(s.dataset.ar || .8), width = Math.max(36, Math.min(w.clientWidth, w.clientHeight * ar));   /* never taller than its space, so it cannot hang over the buttons below (2 Jan 2027 sweep) */ s.style.width = width + 'px'; s.style.height = (width / ar) + 'px'; }); }
   const setAR = () => { const ar = size().W / size().H; const ph = R().querySelector('.ph'); ph.dataset.lay = ar < .6 ? 'side' : 'stack'; ph.dataset.shape = isStrip() ? (mode === 'finish' ? baseShape : shapeS) : shapeO; R().querySelectorAll('.ph-start .ph-stage, .ph-done .ph-stage, .ph-printing .ph-stage').forEach(s => s.dataset.ar = ar); };
 
   function redraw(){

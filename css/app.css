@@ -1450,3 +1450,12 @@ a.btn{text-decoration:none;text-align:center}
 #room-door .dr-no{z-index:2}
 @media (max-width:350px){#room-door .dr-win{width:40px}#room-door .dr-win.l{left:3px}#room-door .dr-win.r{right:3px}#room-door .lan{width:20px;height:44px}#room-door .lan.l1{left:-19px}#room-door .lan.l2{right:-19px}}
 @media (max-height:600px){#room-door .dr-win{width:42px;bottom:38%}#room-door .lan{width:20px;height:44px}}
+
+/* phones held sideways (2 Jan 2027 sweep): the booth screens get a fixed-height picture area and the room scrolls, instead of squeezing the picture over the cards */
+@media (orientation:landscape) and (max-height:500px){
+#room-photo{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#room-photo .ph{flex:none}
+#room-photo .play .view,#room-photo .view{flex:none;min-height:0}
+#room-photo .ph-top{flex:none;height:300px}
+#room-photo .view>.ph-wrap{flex:none;height:300px}
+}

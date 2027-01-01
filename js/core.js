@@ -50,7 +50,7 @@ const RARE = [[/曾.*祖父$/, 'Great granduncle'], [/曾.*祖母$/, 'Great gran
   [/爷爷$|[公爷]$/, 'Granduncle'], [/奶奶$|婆$/, 'Grandaunt'], [/姑子$|姨子$|嫂子?$|弟妹$|弟媳$/, 'Sister in law'], [/伯子$|叔子$|舅子$|连襟$|姐夫$|妹夫$/, 'Brother in law']];
 const gloss = t => { const hit = EN[t] || EN[t.replace(/^[大小二三四]/, '')]; if(hit) return hit; const r = RARE.find(r => r[0].test(t)); return r ? r[1] : ''; };
 const chainEn = path => 'Your ' + path.map((k,i) => (i === path.length-1 ? k.en : k.poss).toLowerCase()).join(' ');
-const chainShort = path => path.map((k,i) => i === path.length-1 ? k.en : k.poss).join(' ');
+const chainShort = path => { const s = path.map((k,i) => i === path.length-1 ? k.en : k.poss).join(' ').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };   /* "Elder brother's wife", not "elder brother's Wife" (2 Jan 2027 sweep) */
 const glosses = (titles, path) => { const inlaw = path.length && /^(Husband|Wife)$/.test(path[0].en);   /* on a husband's or wife's side, "Dad's side" would point at the wrong dad */
   const g = uniq(titles.map(gloss).filter(Boolean).map(x => inlaw ? x.split(',')[0] : x)); return g.length ? g.join(' · ') : chainEn(path); };
 /* a title with its pinyin underneath, for lists. No title found reads 问一问, ask. */

@@ -38,7 +38,7 @@
   };
   const WHY = {closed:"This week's list has just closed.", full:'Every ticket for this New Year has been given out.', bad:'Check your name, mobile and email, then try again.'}, WHY_ELSE = "We couldn't reach the ticket desk. Check your connection and try again.";
   /* What has been earned this week. A house list counts once one house has three people or more. */
-  const earnedNow = () => { const played = !!store.get('played.' + GIVEAWAY.id, 0), most = ROOMS.family.most(), doors = most >= 3 ? 3 : 0;
+  const earnedNow = () => { const played = !!store.get('played.' + GIVEAWAY.id, 0), most = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0), doors = most >= 3 ? 3 : 0;
     const did = GIVEAWAY.ways.map(w => w.id === 'list' ? doors >= 3 : w.id === 'game' ? played : !!store.get('did.grand.' + w.id, 0));
     return {did, played, doors, most, chances:GIVEAWAY.ways.reduce((n, w, i) => n + (did[i] ? w.n : 0), 0)}; };
   const detailOf = e => GIVEAWAY.ways.filter((w, i) => e.did[i]).map(w => w.id === 'list' ? 'house list' : w.id).join(' + ');
