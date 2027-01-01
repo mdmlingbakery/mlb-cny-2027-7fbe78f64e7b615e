@@ -80,7 +80,7 @@ function showWelcome(auto, inv){
   store.set('been', 1);
   const wk = WEEK_GAME === 'any' ? null : gameOf(WEEK_GAME);
   w.innerHTML = `<div class="w-in">
-    <div class="w-top"><div class="brand">Mdm Ling Bakery · Chinese New Year 2027</div><i class="theme">A Spring of Prosperity</i><h2>拜年见面礼</h2><p class="w-en">The Visiting Guide</p></div>
+    <div class="w-top"><div class="brand"><img class="blogo" src="assets/mlb-logo-colour.png" alt="Mdm Ling Bakery" width="520" height="178"></div><i class="theme">A Spring of Prosperity</i><h2>拜年见面礼</h2><p class="w-en">The Visiting Guide</p></div>
     ${inv ? `<div class="w-inv"><small>${inv.k}</small><p>${inv.t}</p><button class="btn" id="w-inv">${inv.b}</button><span>First time here? The story of the street is just below.</span></div>` : ''}
     <p class="w-story">Every New Year, the whole street opens its doors. The lanterns are up, the cookie tins are out, and somebody's grandmother is already at the gate. Then comes the part everyone forgets: what to call the uncle who has just walked in.</p>
     <p class="w-story">So we built a little neighbourhood for the visiting days. Seven doors, and behind each one is something for the family: the right title for every relative, games for the living room, a photo booth, what to say at lo hei and what to bring.</p>

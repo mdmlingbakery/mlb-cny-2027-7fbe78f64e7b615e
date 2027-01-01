@@ -52,32 +52,38 @@
   (function(){
     const ID = 'door', G = gameOf(ID), ROUNDS_N = 6, GREET = {};
     [SAY.first].concat(SAY.elder, SAY.peer, SAY.junior, SAY.goat).forEach(g => GREET[g.cn] = g); Object.keys(GREET_EXTRA).forEach(k => GREET[k] = Object.assign({cn:k}, GREET_EXTRA[k]));
-    let order = [], n = 0, score = 0, missed = [], locked = false;
+    let order = [], n = 0, score = 0, missed = [], locked = false, houses = [], turn = 0;
+    const HOUSE_NO = ['8', '18', '28', '68', '88', '168'];
     function build(){
       R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
         startHTML(G, '<div class="lineup">' + ['kidF','elderM','midF','peerM','elderF','midM','peerF','kidM'].map((p,i) => '<img src="assets/people/' + p + '.webp" alt="" style="--i:' + i + '">').join('') + '</div>',
-          'New Year Greetings', 'Six visitors, six greetings', 'A relative walks in. Pick the greeting that suits them. Get it right and a red packet is yours.') + `
+          'New Year Greetings', 'Six visitors, six greetings', 'Six houses on the street. Knock, see who opens the door, and pick the greeting that suits them. Get it right and a red packet is yours.') + `
         <div class="view dr-game" hidden>
           <div class="hud"><div class="dr-steps"></div><div class="pk"><i></i><b class="dr-n">0</b></div></div>
-          <div class="doorway"><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><em class="plus dr-plus"></em><div class="dr-tag"><b></b><span></span><em></em></div></div><p class="dr-bub" aria-live="polite"></p></div>
+          <div class="doorway"><i class="dr-win l"></i><i class="dr-win r"></i><b class="dr-no"></b><i class="dr-pot l"></i><i class="dr-pot r"></i><div class="arch"><span class="lan l1"></span><span class="lan l2"></span><img class="dr-who" alt=""><div class="dr-doors"><i class="l"></i><i class="r"></i></div><em class="plus dr-plus"></em><div class="dr-tag"><b></b><span></span><em></em></div></div><p class="dr-bub" aria-live="polite"></p></div>
           <div class="ask"><small class="dr-you"></small><b class="dr-q">Pick your greeting</b></div>
           <div class="dr-opts"></div>
-          <div class="dr-react" hidden><p class="dr-say"></p><div class="dr-right"><small></small><b></b><span></span></div><button class="btn dr-next">Next Visitor</button></div>
+          <div class="dr-react" hidden><p class="dr-say"></p><div class="dr-right"><small></small><b></b><span></span></div><button class="btn dr-next">Next House</button></div>
         </div>` + endHTML() + '</div>';
       wire(ID, start); q(ID, '.dr-next').onclick = () => { n++; n >= order.length ? end() : next(); };
     }
-    function start(){ audio(); order = shuffle(DOOR).slice(0, ROUNDS_N); n = 0; score = 0; missed = []; q(ID, '.dr-n').textContent = '0'; view(ID, 'dr-game'); next(); pip(660); }
+    function start(){ audio(); houses = shuffle([0,1,2,3,4,5]); order = shuffle(DOOR).slice(0, ROUNDS_N); n = 0; score = 0; missed = []; q(ID, '.dr-n').textContent = '0'; view(ID, 'dr-game'); next(); pip(660); }
     function next(){
       const v = order[n]; locked = false; q(ID, '.dr-game').classList.remove('done');
       q(ID, '.dr-steps').innerHTML = order.map((_, i) => '<i class="' + (i < n ? 'done' : i === n ? 'now' : '') + '"></i>').join('');
-      q(ID, '.dr-you').textContent = v.name + ' is at the door'; const tag = q(ID, '.dr-tag'); tag.querySelector('b').textContent = v.cn; tag.querySelector('span').textContent = v.py; tag.querySelector('em').textContent = v.name.replace(/^Your /, ''); tag.classList.remove('in'); void tag.offsetWidth; tag.classList.add('in'); q(ID, '.dr-q').textContent = 'Pick your greeting';
-      const img = q(ID, '.dr-who'); img.className = 'dr-who'; img.src = 'assets/people/' + v.who + '.webp'; void img.offsetWidth; img.classList.add('in');
+      /* a new house every round (2 Jan 2027): its own wall, door and number. The street slides along, we knock, and the door opens on whoever is home */
+      const me = ++turn, dw = q(ID, '.doorway'), tag = q(ID, '.dr-tag'), img = q(ID, '.dr-who'), calm = still();
+      dw.className = 'doorway h' + houses[n % houses.length]; void dw.offsetWidth; dw.classList.add('come'); q(ID, '.dr-no').textContent = HOUSE_NO[houses[n % houses.length]];
+      q(ID, '.dr-you').textContent = v.name + ' is at the door'; tag.querySelector('b').textContent = v.cn; tag.querySelector('span').textContent = v.py; tag.querySelector('em').textContent = v.name.replace(/^Your /, ''); tag.classList.remove('in');
+      img.className = 'dr-who'; img.src = 'assets/people/' + v.who + '.webp'; q(ID, '.dr-q').textContent = 'Knock knock';
+      const opened = () => { if(me !== turn) return; dw.classList.add('open'); void img.offsetWidth; img.classList.add('in'); tag.classList.add('in'); q(ID, '.dr-q').textContent = 'Pick your greeting'; };
+      if(calm) opened(); else { setTimeout(() => { if(me === turn){ knockSound(0); knockSound(.16); dw.classList.add('knock'); } }, 300); setTimeout(() => { if(me === turn){ doorOpen(); opened(); } }, 680); }
       q(ID, '.dr-bub').className = 'dr-bub'; q(ID, '.dr-react').hidden = true; const box = q(ID, '.dr-opts'); box.hidden = false; box.innerHTML = '';
       shuffle(v.opts).forEach(o => { const g = GREET[o.g], b = document.createElement('button'); b.className = 'gopt';
         b.innerHTML = '<b>' + o.g + '</b><span>' + g.py + '</span><em>' + (GREET_SHORT[o.g] || '') + '</em>'; b.onclick = () => pick(o, v); box.appendChild(b); });
     }
     function pick(o, v){
-      if(locked) return; locked = true; const img = q(ID, '.dr-who'), right = v.opts.find(x => x.ok), g = GREET[right.g];
+      if(locked || !q(ID, '.doorway').classList.contains('open')) return; locked = true; const img = q(ID, '.dr-who'), right = v.opts.find(x => x.ok), g = GREET[right.g];
       if(o.ok){ score++; coin(); img.classList.add('glad'); const p = q(ID, '.dr-plus'); p.textContent = '+1'; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go');
         const k = q(ID, '.pk'); k.classList.remove('bump'); void k.offsetWidth; k.classList.add('bump'); q(ID, '.dr-n').textContent = score; }
       else { buzz(); img.classList.add('odd'); missed.push(v); }
@@ -85,7 +91,7 @@
       const bub = q(ID, '.dr-bub'); bub.textContent = o.re || ''; bub.className = 'dr-bub ' + (o.ok ? 'ok' : 'no'); void bub.offsetWidth; if(o.re) bub.classList.add('in'); q(ID, '.dr-say').textContent = o.say; q(ID, '.dr-say').className = 'dr-say ' + (o.ok ? 'ok' : 'no');
       q(ID, '.dr-right small').textContent = o.ok ? 'You said' : 'Say this next time';
       q(ID, '.dr-right b').textContent = right.g; q(ID, '.dr-right span').textContent = g.py + ' · ' + g.en;
-      q(ID, '.dr-next').textContent = n + 1 >= order.length ? 'See My Red Packets' : 'Next Visitor';
+      q(ID, '.dr-next').textContent = n + 1 >= order.length ? 'See My Red Packets' : 'Next House';
       q(ID, '.dr-opts').hidden = true; q(ID, '.dr-react').hidden = false; q(ID, '.dr-game').classList.add('done');
     }
     function end(){
@@ -106,10 +112,13 @@
     function build(){
       R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
         startHTML(G, '<div class="g-fan">' + ['turntable','ruby','cloudnine'].map((k,i) => '<img src="assets/gifts/' + k + '.jpg" alt="" style="--i:' + i + '">').join('') + '</div>',
-          'One Shift', 'Forty five seconds on the packing line', 'An order slip comes in. Tap the right gifts off the shelf to pack it. Every order packed is money in your pay packet.') + `
+          'One Shift', 'Forty five seconds on the packing line', 'An order slip comes in. Tap the right gifts off the shelf and they drop into the box. Fill the box and it is taped, stamped and sent down the line to the van. Every box is money in your pay packet.') + `
         <div class="view pa-game" hidden>
           <div class="hud"><div class="fuse"><i class="pa-fuse"><s></s></i></div><div class="pa-pay"><small>Pay</small><b>$0</b></div></div>
-          <div class="pa-slip"><div class="pa-head"><b class="pa-no"></b><span class="pa-for"></span></div><ul class="pa-lines"></ul><i class="pa-stamp">Packed</i></div>
+          <div class="pa-slip"><s class="pa-clip"></s><div class="pa-head"><b class="pa-no"></b><span class="pa-for"></span></div><ul class="pa-lines"></ul></div>
+          <div class="pa-bench"><i class="pa-belt"></i><span class="pa-van">To the van</span>
+            <div class="pa-box"><i class="pa-fl l"></i><i class="pa-fl r"></i><div class="pa-in"></div><div class="pa-front"><s class="pa-tape"></s><small class="pa-lab"></small><em class="pa-stamp">Packed</em></div></div>
+            <b class="pa-earn"></b></div>
           <p class="pa-note"></p>
           <div class="pa-shelf"></div>
         </div>` + endHTML() + '</div>';
@@ -117,21 +126,36 @@
     }
     function start(){ audio(); pay = 0; orders = 0; no = 100 + Math.floor(Math.random() * 800); over = false; busy = false; q(ID, '.pa-pay b').textContent = '$0'; view(ID, 'pa-game'); order(); t0 = performance.now(); tick(); pip(660); }
     function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); const f = q(ID, '.pa-fuse'); f.style.width = (left * 100) + '%'; f.classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
+    /* THE PACKING LINE (2 Jan 2027, Kien: it felt like a quiz). Gifts now fly off the shelf into an open carton on the bench;
+       a full carton is closed, taped, stamped and rolled off down the belt to the van, and an empty one rolls in. */
+    const box = () => q(ID, '.pa-box');
     function order(){
       busy = false; no++; const size = orders < 2 ? 2 : orders < 5 ? 3 : 4, pool = shuffle(KEYS_ALL); want = pool.slice(0, size); got = []; began = performance.now();
-      q(ID, '.pa-slip').classList.remove('done'); q(ID, '.pa-no').textContent = 'Order ' + no; q(ID, '.pa-for').textContent = 'For: ' + FOR[(no + orders) % FOR.length];
-      q(ID, '.pa-lines').innerHTML = want.map(k => '<li data-k="' + k + '"><i></i>' + PACK_NAMES[k] + '</li>').join(''); q(ID, '.pa-note').textContent = 'Tap each gift on the slip.';
+      q(ID, '.pa-no').textContent = 'Order ' + no; q(ID, '.pa-for').textContent = 'For: ' + FOR[(no + orders) % FOR.length]; q(ID, '.pa-lab').textContent = 'Order ' + no;
+      q(ID, '.pa-lines').innerHTML = want.map(k => '<li data-k="' + k + '"><i></i>' + PACK_NAMES[k] + '</li>').join(''); q(ID, '.pa-note').textContent = 'Tap the gifts on the slip to pack them.';
+      const bx = box(); bx.className = 'pa-box'; q(ID, '.pa-in').innerHTML = ''; void bx.offsetWidth; bx.classList.add('in'); q(ID, '.pa-bench').classList.remove('roll');
       const shelf = q(ID, '.pa-shelf'); shelf.innerHTML = '';
       shuffle(want.concat(pool.slice(size, 6))).forEach(k => { const b = document.createElement('button'); b.className = 'pa-item'; b.innerHTML = '<img src="assets/gifts/' + k + '.jpg" alt=""><span>' + PACK_NAMES[k] + '</span>'; b.onclick = () => tap(b, k); shelf.appendChild(b); });
     }
+    function land(k){ const im = document.createElement('img'); im.src = 'assets/gifts/' + k + '.jpg'; im.alt = ''; im.style.setProperty('--r', (Math.random() * 14 - 7).toFixed(1) + 'deg'); q(ID, '.pa-in').appendChild(im); sfx('drop', .55) || pip(300); const bx = box(); bx.classList.remove('thud'); void bx.offsetWidth; bx.classList.add('thud'); }
+    function fly(img, k, done){ const a = img.getBoundingClientRect(), to = q(ID, '.pa-in').getBoundingClientRect(); if(!img.animate || !a.width){ land(k); done(); return; }
+      const g = img.cloneNode(); g.className = 'pa-fly'; g.style.cssText = 'left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px'; document.body.appendChild(g);
+      const dx = to.left + to.width / 2 - (a.left + a.width / 2), dy = to.top + to.height / 2 - (a.top + a.height / 2), s = 40 / a.width;
+      const an = g.animate([{transform:'translate(0,0) scale(1)'}, {transform:'translate(' + dx * .55 + 'px,' + (dy - 46) + 'px) scale(' + (1 + s) / 2 + ') rotate(10deg)', offset:.6}, {transform:'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')'}], {duration:300, easing:'cubic-bezier(.4,0,.7,1)'});
+      const fin = () => { if(!g.parentNode) return; g.remove(); if(!over) land(k); done(); }; an.onfinish = fin; setTimeout(fin, 420); }
+    function pop(txt, bad){ const e = q(ID, '.pa-earn'); e.textContent = txt; e.className = 'pa-earn' + (bad ? ' bad' : ''); void e.offsetWidth; e.classList.add('go'); }
     function tap(b, k){
       if(over || busy || b.classList.contains('gone')) return;
       if(want.includes(k)){
         got.push(k); b.classList.add('gone'); sfx('tile', .5) || pip(700); const li = q(ID, '.pa-lines li[data-k="' + k + '"]'); if(li) li.classList.add('ok');
-        if(got.length === want.length){ busy = true; const quick = performance.now() - began < want.length * 1700, earn = want.length * 4 + (quick ? 3 : 0); pay += earn; orders++; coin();
-          q(ID, '.pa-pay b').textContent = '$' + pay; q(ID, '.pa-slip').classList.add('done'); q(ID, '.pa-note').textContent = '+$' + earn + (quick ? ', with a bonus for speed.' : '.');
-          setTimeout(() => { if(!over) order(); }, 650); }
-      } else { buzz(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); pay = Math.max(0, pay - 2); q(ID, '.pa-pay b').textContent = '$' + pay; q(ID, '.pa-note').textContent = 'Not on this order. $2 off your pay.'; }
+        const last = got.length === want.length; if(last) busy = true;
+        fly(b.querySelector('img'), k, () => { if(!last || over) return;
+          const quick = performance.now() - began < want.length * 1900, earn = want.length * 4 + (quick ? 3 : 0); pay += earn; orders++;
+          const bx = box(); bx.classList.add('shut'); rustle();
+          setTimeout(() => { if(over) return; bx.classList.add('taped'); sfx('print', .4, 0, 1.5); coin(); q(ID, '.pa-pay b').textContent = '$' + pay; pop('+$' + earn); q(ID, '.pa-note').textContent = quick ? 'Fast hands. A $3 bonus for speed.' : 'Packed. Next order coming down the line.'; }, 190);
+          setTimeout(() => { if(over) return; bx.classList.add('out'); q(ID, '.pa-bench').classList.add('roll'); }, 520);
+          setTimeout(() => { if(!over) order(); }, 800); });
+      } else { buzz(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); const bx = box(); bx.classList.remove('nope'); void bx.offsetWidth; bx.classList.add('nope'); pay = Math.max(0, pay - 2); q(ID, '.pa-pay b').textContent = '$' + pay; pop('−$2', 1); q(ID, '.pa-note').textContent = 'Not on this order. $2 off your pay.'; }
     }
     function end(){
       over = true; cancelAnimationFrame(raf); const rank = rankOf(PACK_RANKS, orders), best = store.get('best.packer', 0); if(pay > best) store.set('best.packer', pay);
