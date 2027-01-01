@@ -118,17 +118,26 @@ function sfx(n, vol, at, rate){ if(!ac || muted || !SFX[n]) return false; const 
 const SFXON = {}; function sfxStop(n){ try{ SFXON[n] && SFXON[n].stop(); }catch(e){} SFXON[n] = null; }
 /* the home screen theme (20 Dec 2026): bamboo flute and guzheng under the street. Starts with the first tap (phones allow nothing before it),
    fades out on a knock, comes back a little softer when the visitor returns to the street, pauses when the phone is locked */
-let THEME = null, themeAsked = false, theme = null, themeWant = 0, themeTries = 0;
-function themeOn(level){ themeWant = level || .3; if(!ac || muted) return;
-  if(!THEME){ if(!themeAsked){ themeAsked = true; fetch('assets/sfx/theme.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(buf => { THEME = buf; if(themeWant) themeOn(themeWant); })
-      /* a dropped connection must not silence the page for good (24 Dec 2026): ask again, a little later each time */
-      .catch(() => { themeAsked = false; if(++themeTries < 5) setTimeout(() => { if(themeWant) themeOn(themeWant); }, 1500 * themeTries); }); } return; }
-  if(!theme){ const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = THEME; s.loop = true; s.loopStart = .06; s.loopEnd = THEME.duration - .06; g.gain.value = 0; s.connect(g).connect(ac.destination); s.start(); theme = {s, g}; }
-  try{ theme.g.gain.cancelScheduledValues(ac.currentTime); theme.g.gain.setTargetAtTime(themeWant, ac.currentTime, 1.1); }catch(e){} }
-function themeOff(){ themeWant = 0; if(!theme) return; const t = theme; theme = null; try{ t.g.gain.cancelScheduledValues(ac.currentTime); t.g.gain.setTargetAtTime(0, ac.currentTime, .3); t.s.stop(ac.currentTime + 1.6); }catch(e){} }
-/* coming back from another app, a call or a locked screen: phones leave the sound paused until the next touch, so every touch checks it (see wake in street.js) */
-const soundBack = () => { if(!ac || muted || document.hidden || ac.state === 'running') return; try{ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); }catch(e){} };
-document.addEventListener('visibilitychange', () => { if(!ac) return; if(document.hidden){ try{ ac.suspend(); }catch(e){} } else soundBack(); });
+/* THE MUSIC COMES BACK (2 Jan 2027, Kien: leave the tab, come back, and the music never played again). It used to run through the same
+   sound engine as the effects, and phones often refuse to wake that engine after a switch to another app. The theme is now an ordinary
+   music player (an audio element), which phones pause and resume reliably: paused when the page is hidden, played again when it returns,
+   and once more on the next touch if the phone refused. theme-soft.mp3 is the same track made quieter in the file itself, because
+   iPhones ignore a web page's volume setting; the volume here only does the fades, where the phone allows them. */
+let themeEl = null, themeWant = 0, themeFade = 0;
+const themeLive = () => !!(themeEl && !themeEl.paused);
+function themeVol(to, ms, then){ clearInterval(themeFade); if(!themeEl) return; const from = themeEl.volume, t0 = performance.now();
+  themeFade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try{ themeEl.volume = Math.max(0, Math.min(1, from + (to - from) * k)); }catch(e){} if(k >= 1){ clearInterval(themeFade); if(then) then(); } }, 40); }
+function themeOn(level){ themeWant = level || .3; if(muted || document.hidden) return;
+  if(!themeEl){ themeEl = new Audio('assets/sfx/theme-soft.mp3'); themeEl.loop = true; themeEl.preload = 'auto'; themeEl.setAttribute('playsinline', ''); themeEl.volume = 0; }
+  const go = () => themeVol(Math.min(1, themeWant / .3), 900);
+  if(themeEl.paused){ let p; try{ p = themeEl.play(); }catch(e){} if(p && p.then) p.then(go).catch(() => {}); else go(); } else go(); }
+function themeOff(){ themeWant = 0; if(!themeEl) return; const el = themeEl; themeVol(0, 450, () => { if(!themeWant) try{ el.pause(); }catch(e){} }); }
+/* the effects engine: asked to wake on every return and every touch. If it still will not run, it is replaced with a fresh one */
+const soundBack = () => { if(muted || document.hidden) return; if(themeWant && !themeLive()) themeOn(themeWant); if(!ac || ac.state === 'running') return; try{ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); }catch(e){} };
+let acTries = 0;
+const soundRenew = () => { if(!ac || muted || document.hidden || ac.state === 'running') return; setTimeout(() => { if(!ac || ac.state === 'running' || document.hidden || ++acTries > 6) return;
+  try{ ac.close(); }catch(e){} try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }, 600); };
+document.addEventListener('visibilitychange', () => { if(document.hidden){ if(themeEl){ clearInterval(themeFade); try{ themeEl.pause(); }catch(e){} } } else soundBack(); });
 addEventListener('pageshow', soundBack); addEventListener('focus', soundBack);
 function tone(f, at, dur, type, vol, to){ if(!ac || muted) return; const t = ac.currentTime + (at||0), o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if(to) o.frequency.exponentialRampToValueAtTime(to, t + dur);

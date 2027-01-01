@@ -148,9 +148,9 @@ function invite(hash, go){
      so when the try is refused it starts on the very first touch, key or click anywhere, whichever comes first */
   /* this listener stays for the whole visit (24 Dec 2026). It used to remove itself once the music had started, so after a switch to another app
      and back, when the phone had paused the sound, nothing ever woke it again. Now every touch brings the sound back, and at home the theme with it. */
-  const wake = e => { if(muted) return; soundBack();
+  const wake = e => { if(muted) return; soundBack(); soundRenew();
     if((e && e.target && e.target.closest && e.target.closest('#mute')) || !atHome()) return;
-    if(!ac || !theme){ audio(); themeOn(themeWant || .3); } };
+    if(!ac) audio(); if(!themeLive()) themeOn(themeWant || .3); };
   ['pointerdown','touchend','click','keydown'].forEach(n => document.addEventListener(n, wake, {capture:true, passive:true}));
   const st = $('#stage'), hash = location.hash.slice(1), deep = /^(fam=|play|shout|family|guests|bring|call|door|packer|wrong|games|photo|lohei|leap|catch|lion|dinner)/.test(hash);
   /* Someone who has been here before goes straight to the room their link names, with no opening in the way.
