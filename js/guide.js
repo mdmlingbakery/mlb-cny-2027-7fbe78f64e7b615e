@@ -75,7 +75,7 @@ function answer(pop){
     const main = fwd.slice(0,2), d = main.length === 1 ? dialectOf(main[0]) : null;
     t.textContent = main.join(' · '); t.classList.toggle('long', t.textContent.length > 4);
     $('#py').textContent = main.map(pinyin).filter(Boolean).join(' · '); $('#en').textContent = glosses(main, state.path);
-    $('#alt').innerHTML = main.length > 1 ? 'The first if they are older than you, the second if younger.'
+    $('#alt').innerHTML = main.length > 1 ? 'The first if they’re older than you, the second if younger.'
       : d ? '<span class="dia">At home: <b>' + d.hk + '</b> Hokkien · <b>' + d.tc + '</b> Teochew · <b>' + d.ct + '</b> Cantonese</span>'
       : (fwd.length > 2 ? 'Also heard: ' + fwd.slice(1,4).join(', ') : '');
   }

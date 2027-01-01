@@ -55,7 +55,7 @@
     </div>`;
     $('#p-go').onclick = start; $('#p-again').onclick = start;
     $('#p-share').onclick = () => share({title:'The Call Them Right Challenge', text: score ? 'I collected ' + score + (score === 1 ? ' red packet' : ' red packets') + ' in 30 seconds, naming relatives. Your turn.' : 'Thirty seconds to name the relatives at the door. Your turn.', url: SITE_URL + '#play' + (score ? '&beat=' + score : '')});
-    $('#p-enter').onclick = () => openEntry({packets: score});
+    $('#p-enter').onclick = e => { const w = e.currentTarget.dataset.week; if(w) goTo(w); else openEntry({packets: score}); };
   }
   function intro(){
     over = true; cancelAnimationFrame(raf); view('p-start');
@@ -78,7 +78,7 @@
   function next(){
     if(n >= order.length){ order = order.concat(shuffle(rounds)); }
     const r = order[n]; locked = false;
-    $('#p-q').textContent = r.q; $('#p-you').textContent = r.you || ('You call ' + (r.male ? 'him' : 'her'));
+    $('#p-q').textContent = r.q; $('#p-you').textContent = r.you || 'At the door';   /* the card names who is at the door; the answers are what you call them (2 Jan 2027 review) */
     const img = $('#p-who'); img.classList.remove('in'); img.src = 'assets/people/' + r.who + '.webp'; void img.offsetWidth; img.classList.add('in');
     const box = $('#p-opts'); box.innerHTML = '';
     options(r).forEach(o => { const b = document.createElement('button'); b.className = 'opt'; b.innerHTML = '<b>' + o + '</b><span>' + (pinyin(o) || '&nbsp;') + '</span>'; b.onclick = () => pick(b, o, r); box.appendChild(b); });
@@ -106,7 +106,9 @@
     markPlayed('play');
     /* a visitor already in the draw gets the game's ticket at once; everyone else is shown the way in */
     const inDraw = (window.drawState && drawState().ticket); if(window.syncTickets) syncTickets();
-    const pe = $('#p-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Ticket' : RN.state === 'open' ? 'Enter The Lucky Draw' : 'This Week\'s Draw';
+    const counts = RN.round.grand || WEEK_GAME === 'any' || WEEK_GAME === 'play' || store.get('played.' + GIVEAWAY.id, 0);
+    const pe = $('#p-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.dataset.week = (!inDraw && RN.state === 'open' && !counts) ? WEEK_GAME : '';
+    pe.textContent = inDraw ? 'See My Ticket' : RN.state !== 'open' ? 'This Week\'s Draw' : counts ? 'Enter The Lucky Draw' : 'Play This Week\'s Draw Game';
     $('#e-cn').textContent = rank.cn; $('#e-en').textContent = rank.en;
     $('#e-sum').textContent = (beat && score > beat ? 'You beat ' + beat + '. ' : beat && score <= beat ? beat + ' still stands. ' : '') + (score > best && best && mode === 'standard' ? 'A new best.' : score === 0 ? 'Nobody saw that. Try again.' : 'Thirty seconds, ' + score + (score === 1 ? ' red packet.' : ' red packets.'));
     const m = uniq(missed.map(r => r.a)).slice(0, 3).map(a => { const r = missed.find(x => x.a === a); return '<li><b>' + a + '</b><span>' + (r.py ? r.py + ' · ' : '') + esc(r.q) + '</span></li>'; }).join('');

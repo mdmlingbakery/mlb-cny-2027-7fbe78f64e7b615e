@@ -155,7 +155,7 @@
   function pickPhoto(camera, done){ const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if(camera) inp.capture = 'user';
     inp.onchange = () => { const f = inp.files && inp.files[0]; if(!f) return; const url = URL.createObjectURL(f), im = new Image();
       im.onload = () => { const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const s = Math.min(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, S, S); URL.revokeObjectURL(url); done(c.toDataURL('image/jpeg', .8)); };
-      im.onerror = () => { URL.revokeObjectURL(url); toast('That picture could not be opened. Try another.'); }; im.src = url; };
+      im.onerror = () => { URL.revokeObjectURL(url); toast('That picture couldn’t be opened. Try another.'); }; im.src = url; };
     inp.click(); }
   window.famPickPhoto = pickPhoto;
   function personSheet(hi, mi){ const ho = fam.h[hi], root = mi < 0, m = root ? null : ho.m[mi]; let ph = root ? fam.ph : m.ph, rel = null;   /* rel: the new chain while "change how they're related" is open */
@@ -184,7 +184,7 @@
   /* the family's own challenge: their real relatives, from the current seat */
   function rounds(){
     const out = []; fam.h.forEach((ho, hi) => ho.m.forEach((m, mi) => { if(isSeat(hi, mi)) return; const t = titleFor(m), p = keysOf(m.p); if(!t.length || t[0] === '自己') return;
-      out.push({q: m.n ? m.n : chainShort(p), you: m.n ? 'What do you call' : 'You call ' + (p[p.length-1].male ? 'him' : 'her'), a:t[0], py:pinyin(t[0]), male:p[p.length-1].male, gen:genOf(p), who:portraitOf(p)}); }));
+      out.push({q: m.n ? m.n : chainShort(p), you: m.n ? 'What do you call' : 'At the door', a:t[0], py:pinyin(t[0]), male:p[p.length-1].male, gen:genOf(p), who:portraitOf(p)}); }));
     return uniq(out.map(r => r.a)).length >= 3 ? out : [];
   }
 
@@ -259,7 +259,7 @@
     if(flower){ x.fillStyle = '#FFF7E6'; x.beginPath(); x.arc(W / 2, TOP - 12, 46, 0, 7); x.fill(); x.drawImage(flower, W / 2 - 32, TOP - 44, 64, 64); }
     const F = TOP + CH + 30;
     x.fillStyle = '#16324A'; x.font = '700 30px Inter'; x.textAlign = 'left'; x.fillText('拜年见面礼  The Visiting Guide', X + 6, F + 70);
-    x.font = '500 26px Inter'; x.fillStyle = '#4E3C37'; x.fillText('Make one for the house you are visiting.', X + 6, F + 114);
+    x.font = '500 26px Inter'; x.fillStyle = '#4E3C37'; x.fillText('Make one for the house you’re visiting.', X + 6, F + 114);
     if(PUBLIC_URL){ x.font = '500 22px Inter'; x.fillStyle = '#8A7468'; x.fillText(PUBLIC_URL.replace(/^https?:\/\/|\/$/g, ''), X + 6, F + 156); }
     if(logo){ const h = 76, w = logo.width * h / logo.height; x.drawImage(logo, W - X - w, F + 60, w, h); }
     if(tree) window.lastTree = cv; else window.lastSheet = cv;

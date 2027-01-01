@@ -32,16 +32,19 @@
     const hb = q(id, '.hb'); hb.classList.remove('open'); void hb.offsetWidth;
     if(still()){ hb.classList.add('open'); fanfare(); } else { setTimeout(() => { hb.classList.add('open'); rustle(); }, 650); setTimeout(fanfare, 1050); }
     markPlayed(id); const inDraw = (window.drawState && drawState().ticket); if(window.syncTickets) syncTickets();
-    const pe = q(id, '.g-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.textContent = inDraw ? 'See My Ticket' : RN.state === 'open' ? 'Enter The Lucky Draw' : "This Week's Draw";
+    /* a game that doesn't count this week points to the one that does, instead of offering the draw (2 Jan 2027 review) */
+    const counts = RN.round.grand || WEEK_GAME === 'any' || WEEK_GAME === id || store.get('played.' + GIVEAWAY.id, 0);
+    const pe = q(id, '.g-enter'); pe.hidden = RN.state === 'over' && !inDraw; pe.dataset.week = (!inDraw && RN.state === 'open' && !counts) ? WEEK_GAME : '';
+    pe.textContent = inDraw ? 'See My Ticket' : RN.state !== 'open' ? "This Week's Draw" : counts ? 'Enter The Lucky Draw' : "Play This Week's Draw Game";
     q(id, '.g-unit').textContent = o.unit; q(id, '.g-cn').textContent = o.cn; q(id, '.g-en').textContent = o.en; q(id, '.g-sum').textContent = o.sum; q(id, '.g-miss').innerHTML = o.list || '';
     let c = 0; const el = q(id, '.g-n'); el.textContent = '0'; const inc = Math.max(1, Math.ceil(o.n / 40)), step = () => { if(c < o.n){ c = Math.min(o.n, c + inc); el.textContent = c; setTimeout(step, Math.max(30, 420 / (o.n || 1))); } }; setTimeout(step, still() ? 0 : 1050);
   }
-  function wire(id, start){ q(id, '.g-go').onclick = start; q(id, '.g-again').onclick = start; q(id, '.g-enter').onclick = () => openEntry({}); }
+  function wire(id, start){ q(id, '.g-go').onclick = start; q(id, '.g-again').onclick = start; q(id, '.g-enter').onclick = e => { const w = e.currentTarget.dataset.week; if(w) goTo(w); else openEntry({}); }; }
 
   /* ---------------- THE GAMES ROOM ---------------- */
   const NUM = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   ROOMS.games = { open(){
-    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : RN.round.grand ? 'Every game here adds one chance in the grand draw.' : WEEK_GAME === 'any' ? "Play any one of these this week. That is a chance in the lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
+    const open = RN.state === 'open', lead = !open ? NUM[GAMES.length + 1] + ' games, here whenever you like.' : RN.round.grand ? 'Every game here adds one chance in the grand draw.' : WEEK_GAME === 'any' ? "Play any one of these this week. That’s a chance in the lucky draw." : "This week's lucky draw game is " + gameOf(WEEK_GAME).en + '. The others are here for fun.';
     const list = GAMES.slice().sort((x, y) => (y.id === WEEK_GAME) - (x.id === WEEK_GAME));
     R('games').innerHTML = roomBar('玩一玩', 'The Games Room') + '<div class="gm"><p class="gm-lead">' + lead + '</p><div class="gm-list">' +
       list.map(g => '<button class="gm-card' + (open && WEEK_GAME === g.id ? ' wk' : '') + '" data-go="' + g.id + '"><b>' + (g.cn.length === 4 ? g.cn.slice(0, 2) + '<br>' + g.cn.slice(2) : g.cn) + '</b><span><strong>' + g.en + '</strong>' + g.line + '</span>' + (open && WEEK_GAME === g.id ? '<em>This week\'s ticket</em>' : g.trial ? '<em class="try">Trying out</em>' : '') + '</button>').join('') +
@@ -163,7 +166,7 @@
     function end(){ tuneOff();
       over = true; cancelAnimationFrame(raf); const rank = rankOf(PACK_RANKS, orders), best = store.get('best.packer', 0); if(pay > best) store.set('best.packer', pay);
       finish(ID, {n: orders, unit: orders === 1 ? 'order packed' : 'orders packed', cn: '$' + pay, en: rank.en,
-        sum: orders === 0 ? 'The van left empty. Have another go.' : (pay > best && best ? 'Your best shift yet. ' : '') + 'Your pay packet for one shift. It is play money, sadly.'});
+        sum: orders === 0 ? 'The van left empty. Have another go.' : (pay > best && best ? 'Your best shift yet. ' : '') + 'Your pay packet for one shift. It’s play money, sadly.'});
     }
     ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.packer', 0); if(b) q(ID, '.g-tick').textContent = 'Your best shift: $' + b + '. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); } };
   })();
@@ -175,7 +178,7 @@
     function build(){
       R(ID).innerHTML = roomBar(G.cn, G.en) + '<div class="play">' +
         startHTML(G, '<div class="g-thumb"><img class="sp-thumb" src="assets/rooms/wrong.jpg" alt=""></div>',
-          'Spot The Six', 'Something is off in this house', 'The house is ready for New Year, but six things in each room should not be there. Tap each one before the time runs out. ' + NUM[WRONG_ROOMS.length] + ' rooms, a new one every round.') + `
+          'Spot The Six', 'Something is off in this house', 'The house is ready for New Year, but six things in each room shouldn’t be there. Tap each one before the time runs out. ' + NUM[WRONG_ROOMS.length] + ' rooms, a new one every round.') + `
         <div class="view sp-game" hidden>
           <div class="hud"><div class="fuse"><i class="sp-fuse"><s></s></i></div><div class="sp-count"><b>0</b><span>of ${WRONG.length} found</span></div></div>
           <div class="sp-wrap"><div class="sp-pic"><img class="sp-img" src="assets/rooms/wrong.jpg" draggable="false" alt=""><div class="sp-pop" hidden><i></i><small></small><b></b><p></p><button type="button" class="btn sm">Keep Looking</button></div></div></div>
@@ -201,13 +204,13 @@
     function shut(){ const c = q(ID, '.sp-pop'); if(c.hidden) return; clearTimeout(popT); c.hidden = true; if(held){ t0 += performance.now() - held; held = 0; }
       if(found.length === WRONG.length){ over = true; end(); } else if(!over) tick(); }
     function start(){ audio(); held = 0; clearTimeout(popT); q(ID, '.sp-pop').hidden = true; const k = nextRoom(), rm = WRONG_ROOMS[k]; store.set('wrong.room', k); WRONG = rm.items; const im = q(ID, '.sp-img'); im.src = rm.img; im.alt = rm.alt; found = []; over = false; q(ID, '.sp-pic').querySelectorAll('.ring,.miss').forEach(e => e.remove()); q(ID, '.sp-count b').textContent = '0'; q(ID, '.sp-room').textContent = 'Room ' + (k + 1) + ' of ' + WRONG_ROOMS.length; view(ID, 'sp-game'); fit();
-      cap('Tap what should not be here', 'There are six. A wrong tap costs two seconds.'); t0 = performance.now(); tick(); pip(660); }
+      cap('Tap what shouldn’t be here', 'There are six. A wrong tap costs two seconds.'); t0 = performance.now(); tick(); pip(660); }
     function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); const f = q(ID, '.sp-fuse'); f.style.width = (left * 100) + '%'; f.classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
     function hit(x, y){
       const pic = q(ID, '.sp-pic'), z = WRONG.find(w => x >= w.box[0] && x <= w.box[2] && y >= w.box[1] && y <= w.box[3]);
       if(z){ if(found.includes(z.id)) return; found.push(z.id); coin();
         const r = document.createElement('i'); r.className = 'ring'; r.style.cssText = 'left:' + (z.box[0] * 100) + '%;top:' + (z.box[1] * 100) + '%;width:' + ((z.box[2] - z.box[0]) * 100) + '%;height:' + ((z.box[3] - z.box[1]) * 100) + '%'; pic.appendChild(r);
-        const cb = q(ID, '.sp-count b'); cb.textContent = found.length; cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); cap('Tap what should not be here', (WRONG.length - found.length) + ' left to find.'); pop(z); }
+        const cb = q(ID, '.sp-count b'); cb.textContent = found.length; cb.classList.remove('bump'); void cb.offsetWidth; cb.classList.add('bump'); cap('Tap what shouldn’t be here', (WRONG.length - found.length) + ' left to find.'); pop(z); }
       else { buzz(); t0 -= 2000; const m = document.createElement('i'); m.className = 'miss'; m.style.cssText = 'left:' + (x * 100) + '%;top:' + (y * 100) + '%'; pic.appendChild(m); setTimeout(() => m.remove(), 700); cap('That belongs here', 'Keep looking. Two seconds gone.', 'no'); }
     }
     function end(){
@@ -386,7 +389,7 @@
         S.floats.forEach(f => { if(f.t < 0) return; const y = y0 + row++ * 24; g.globalAlpha = Math.max(0, Math.min(1, (1.8 - f.t) / .4)); g.textAlign = 'center'; g.font = '700 15px Inter, system-ui, sans-serif'; const tw = g.measureText(f.s).width + 22;
           g.fillStyle = 'rgba(255,250,235,.92)'; g.fillRect(W / 2 - tw / 2, y - 16, tw, 22); g.fillStyle = '#E3372A'; g.fillText(f.s, W / 2, y); g.globalAlpha = 1; }); }
     }
-    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree did not move.', tins:'The cookie tins were stacked too high for one hop.', post:'The lantern post needed a second hop.', crates:'A tower of oranges, and one goat.'};
+    const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats don’t like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree didn’t move.', tins:'The cookie tins were stacked too high for one hop.', post:'The lantern post needed a second hop.', crates:'A tower of oranges, and one goat.'};
     function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); const m = Math.floor(S.dist / 40), best = store.get('best.leap', 0) || 0, rk = rankOf(RANKS, m); if(m > best) store.set('best.leap', m);
       finish(ID, {n:S.packets, unit:S.packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en, sum:(WHY[S.dead] || '') + ' You ran ' + m + ' metres with a herd of ' + (S.herd + 1) + '.' + (m > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, m) + '.' : '')}); }
     ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.leap', 0); if(b) q(ID, '.g-tick').textContent = 'Your best run: ' + b + ' metres. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },

@@ -188,7 +188,7 @@ const GAMES = [
   {id:'play',   cn:'玩一玩', en:'The Call Them Right Challenge', line:'Thirty seconds. Name the relative, collect red packets.'},
   {id:'door',   cn:'拜年',   en:'At The Door',                  line:'A relative walks in. Pick the right greeting, collect a red packet.'},
   {id:'packer', cn:'打包',   en:'Packer For A Day',             line:'One shift at Mdm Ling. Pack every order before the van leaves.'},
-  {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room should not be here at New Year. Find them.'},
+  {id:'wrong',  cn:'找一找', en:"What's Wrong In This House",    line:'Six things in this room shouldn’t be here at New Year. Find them.'},
   {id:'leap',   cn:'金羊迎春', en:'Lucky Goat Run',             line:'Tap to jump. Collect red packets and more goats join your run.'},
   {id:'catch',  cn:'接福',   en:'Catch The Fortune',            line:'Move the basket. Catch what is lucky and dodge what should never be given.'},
   {id:'lion',   cn:'采青',   en:'Pluck The Greens',             line:'Hold to aim, let go to leap. Take the lion across the poles to the greens.'},
@@ -233,7 +233,7 @@ const DOOR = [
   {who:'elderM', name:'Grandpa', cn:'爷爷', py:'yé ye', opts:[
     {g:'福寿安康', ok:1, say:'He nods slowly, very pleased. Blessings, long life and health, in four words.', re:"Thank you. Come, come in and eat."},
     {g:'快高长大', say:'Grandpa is as tall as he is going to get.', re:"I'm already shrinking, you know."},
-    {g:'步步高升', say:'He retired years ago. There is no ladder left to climb.', re:"I retired long ago lah."}]},
+    {g:'步步高升', say:'He retired years ago. There’s no ladder left to climb.', re:"I retired long ago lah."}]},
   {who:'midF', name:'Auntie', cn:'阿姨', py:'ā yí', opts:[
     {g:'万事如意', ok:1, say:'She beams. May everything go your way too, she says.', re:"So sweet. Same to you."},
     {g:'聪明伶俐', say:'That one is for children. Auntie is flattered, and a little confused.', re:"Wah, you think I'm still a kid."},
@@ -266,7 +266,7 @@ const PACK_NAMES = {tenfold:'Tenfold Reunion Bundle', eight:'Abundance Eight Bun
   tote:'Tote of Good Health', blossom:'Blossom Chest Pink', blossomred:'Blossom Chest Red', chess:'Chinese Chess Set', funsize:'Fun Size Bundle', gamebox:'Cookie Game Box', tiles:'A Thousand Tiles', pineapple:'Pineapple Balls', dusk:'The Dusk Bag'};
 const PACK_RANKS = [{min:0, en:'Trainee'}, {min:2, en:'Packer'}, {min:5, en:'Senior Packer'}, {min:8, en:'Employee Of The Day'}];
 
-/* WHAT'S WRONG IN THIS HOUSE. Eight drawn rooms, six things in each that should not be there. The game moves to the next room on every play.
+/* WHAT'S WRONG IN THIS HOUSE. Eight drawn rooms, six things in each that shouldn’t be there. The game moves to the next room on every play.
    box = left, top, right, bottom, as a share of the picture. The living room's reasons match the First Visit tips below. */
 const WRONG_ROOMS = [
  {img:'assets/rooms/wrong.jpg', alt:'A drawn living room dressed for Chinese New Year, with lanterns, plum blossom, a sideboard, a rattan sofa and a round coffee table', items:[
@@ -282,7 +282,7 @@ const WRONG_ROOMS = [
   {id:'envelope', box:[.59,.49,.78,.58], t:'A white envelope',   d:'White envelopes are for funerals. New Year money goes in red.'},
   {id:'pears',    box:[.82,.29,.99,.44], t:'Pears as a gift',    d:'The word for pear sounds like the word for parting. Bring oranges.'},
   {id:'rubbish',  box:[0,.44,.19,.62],   t:'Taking the rubbish out', d:'Throwing things out on New Year\'s Day throws the luck out with them. It waits.'},
-  {id:'jar',      box:[.02,.77,.45,.96], t:'An empty rice jar',  d:'A full rice jar means a year with enough to eat. It is filled before New Year.'}]},
+  {id:'jar',      box:[.02,.77,.45,.96], t:'An empty rice jar',  d:'A full rice jar means a year with enough to eat. It’s filled before New Year.'}]},
  {img:'assets/rooms/wrong-porch.jpg', alt:'A drawn shophouse porch dressed for Chinese New Year, with teal doors, lanterns, a bench and a kumquat tree', items:[
   {id:'lantern',  box:[.76,.07,.93,.25], t:'A white lantern',    d:'White lanterns are hung for mourning. New Year lanterns are red.'},
   {id:'washing',  box:[.03,.06,.50,.26], t:'Washing on the line', d:'Washing clothes on the first days is said to wash the luck away. The laundry waits.'},
@@ -291,12 +291,12 @@ const WRONG_ROOMS = [
   {id:'plant',    box:[.78,.79,.96,.98], t:'A wilted plant',     d:'A dying plant at the door is a poor welcome for the year. Fresh blossoms and kumquats only.'},
   {id:'hankies',  box:[.30,.61,.47,.71], t:'Handkerchiefs as a gift', d:'Handkerchiefs are given at funerals, for wiping tears. Leave them out.'}]},
  {img:'assets/rooms/wrong-kitchen.jpg', alt:'A drawn shophouse kitchen dressed for Chinese New Year, with a stove, hanging pans, shelves of jars and a small table', items:[
-  {id:'cleaver',  box:[.11,.45,.41,.54], t:'The cleaver is out',   d:'Knives are put away on New Year\'s Day so the luck is not cut. The chopping is done the day before.'},
-  {id:'porridge', box:[.44,.40,.68,.53], t:'Plain porridge',       d:'Porridge was the food of lean times. Starting the year with it is said to invite a lean year.'},
-  {id:'fish',     box:[.29,.62,.71,.78], t:'The fish is finished', d:'Some of the fish is left on the plate, so there is plenty left over for the year ahead.'},
-  {id:'medicine', box:[.71,.43,.91,.54], t:'Medicine on the counter', d:'Taking medicine on the first day is said to mean a year of being unwell. It is kept out of sight.'},
+  {id:'cleaver',  box:[.11,.45,.41,.54], t:'The cleaver is out',   d:'Knives are put away on New Year\'s Day so the luck isn’t cut. The chopping is done the day before.'},
+  {id:'porridge', box:[.44,.40,.68,.53], t:'Plain porridge',       d:'Porridge was the food of lean times. Starting the year with it’s said to invite a lean year.'},
+  {id:'fish',     box:[.29,.62,.71,.78], t:'The fish is finished', d:'Some of the fish is left on the plate, so there’s plenty left over for the year ahead.'},
+  {id:'medicine', box:[.71,.43,.91,.54], t:'Medicine on the counter', d:'Taking medicine on the first day is said to mean a year of being unwell. It’s kept out of sight.'},
   {id:'mop',      box:[.80,.38,.98,.80], t:'Mopping the floor',    d:'Like sweeping, mopping on New Year\'s Day washes the luck out. The cleaning is done before.'},
-  {id:'cobweb',   box:[0,0,.20,.18],     t:'A cobweb',             d:'The house is spring cleaned before New Year, so the old year\'s dust does not follow you in.'}]},
+  {id:'cobweb',   box:[0,0,.20,.18],     t:'A cobweb',             d:'The house is spring cleaned before New Year, so the old year\'s dust doesn’t follow you in.'}]},
  {img:'assets/rooms/wrong-living2.jpg', alt:'A drawn living room in a flat dressed for Chinese New Year, with a mustard sofa, a coffee table, a bookshelf and peach blossom', items:[
   {id:'white',    box:[0,.33,.21,.68],   t:'An all white outfit',  d:'White, like black, is for mourning. New Year calls for red and bright colours.'},
   {id:'sewing',   box:[.21,.52,.41,.67], t:'Needle and thread',    d:'Needlework is put away over New Year. Sharp needles are said to prick the luck.'},
@@ -379,9 +379,9 @@ const WAYS = IN_GRAND ? GAMES.map(g => ({id:g.id, to:g.id, n:1, text:'Play ' + g
     {id:'shout', to:'shout', n:1, text:'Play a round of Shout It Out with the family.', cta:'Play'},
     {id:'photo', to:'photo', n:1, text:'Take a picture in the Family Photo booth.', cta:'Open'},
     {id:'lohei', to:'lohei', n:1, text:'Open the Lo Hei guide.', cta:'Open'},
-    {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That is 2 chances.', cta:'Make it'}])
-  : [{id:'game', to:WEEK_GAME === 'any' ? 'games' : WEEK_GAME, n:1, text:WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', cta:'Play'},
-     {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That is 2 more chances, and it counts again every week.', cta:'Make it'}];
+    {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That’s 2 chances.', cta:'Make it'}])
+  : [{id:'game', to:WEEK_GAME === 'any' ? 'games' : WEEK_GAME, n:1, text:WEEK_GAME === 'any' ? 'Play any one of the games this week. That’s 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That’s 1 chance.', cta:'Play'},
+     {id:'list', to:'family', n:2, text:'Make a house list with three people or more. That’s 2 more chances, and it counts again every week.', cta:'Make it'}];
 const GIVEAWAY = {
   live: GIVEAWAY_LIVE,
   title: "A gift for your visiting list",
@@ -390,7 +390,7 @@ const GIVEAWAY = {
   round: IN_GRAND ? 'Grand draw' : 'Week ' + (RN.i + 1) + ' of ' + RN.n,   /* of 5: four weeks and the grand draw (Kien, 1 Jan 2027: never show 'of 4') */
   max: WAYS.reduce((n, w) => n + w.n, 0), ways: WAYS,
   announce: RN.drawnOn,   /* the day the winning number is shown, e.g. 'Friday 8 January'. Left empty until the draw day is set. */
-  how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That is 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That is 1 chance.', 'Make a house list with three people or more. That is 2 more chances, and it counts again every week.'],
+  how: [WEEK_GAME === 'any' ? 'Play any one of the games this week. That’s 1 chance.' : "Play this week's game, " + gameOf(WEEK_GAME).en + '. That’s 1 chance.', 'Make a house list with three people or more. That’s 2 more chances, and it counts again every week.'],
   terms: ['A draw every week, each open from Monday 12 noon to the next Sunday 11.59pm, from 4 January to 31 January 2027. The grand draw follows and closes on 9 February 2027.',
     'One ticket number per person, by mobile number and email. It stays yours for every draw.',
     'Every chance puts your ticket in the draw one more time. Chances for a week have to be earned in that week.',

@@ -148,7 +148,7 @@
     const L = q('#ph-stk'); L.innerHTML = placed.map((s, i) => '<img class="stk' + (i === sel ? ' sel' : '') + '" data-i="' + i + '" src="' + s.src + '" alt="" draggable="false" style="left:' + (s.x * 100) + '%;top:' + (s.y * 100) + '%;width:' + (s.s * 100) + '%;transform:translate(-50%,-50%) rotate(' + s.r + 'deg)">').join('');
     q('#ph-tools').hidden = sel < 0; q('#ph-tip').textContent = placed.length ? (sel < 0 ? 'Tap a sticker to change it.' : 'Drag to move it.') : 'Tap a sticker to add it.';
   }
-  function addSticker(st){ if(placed.length >= MAX_STICKERS){ toast('That is plenty of stickers. Remove one first.'); return; } const n = placed.length, strip = isStrip() && size().W < 1000;
+  function addSticker(st){ if(placed.length >= MAX_STICKERS){ toast('That’s plenty of stickers. Remove one first.'); return; } const n = placed.length, strip = isStrip() && size().W < 1000;
     placed.push({src:st.src, ar:st.ar, x:strip ? (n % 2 ? .82 : .18) : .3 + (n % 3) * .2, y:strip ? .08 + (n % 5) * .2 : .3 + (Math.floor(n / 3) % 3) * .14, s:(st.wide ? .34 : .2) * (strip ? 1.5 : 1), r:n % 2 ? 6 : -6}); sel = placed.length - 1; sfx('tile', .5) || pip(700); layer(); }
   function tool(k){ const s = placed[sel]; if(!s) return; if(k === 'x'){ placed.splice(sel, 1); sel = -1; } else if(k === '+') s.s = Math.min(.9, s.s * 1.18); else if(k === '-') s.s = Math.max(.08, s.s / 1.18); else if(k === 'r') s.r = (s.r + 15) % 360; layer(); }
   function stickerTouch(){
@@ -217,9 +217,9 @@
     const readFile = async f => { let bmp = null; try{ bmp = await createImageBitmap(f, {imageOrientation:'from-image'}); }catch(x){ try{ bmp = await load(URL.createObjectURL(f)); }catch(y){} } return bmp; };
     q('#ph-file').onchange = async e => { const fs = [...(e.target.files || [])].slice(0, 4); e.target.value = ''; if(!fs.length) return; audio(); await prep();
       const got = []; for(const f of fs){ const b = await readFile(f); if(b) got.push(still_(b, b.width || b.naturalWidth, b.height || b.naturalHeight, false)); }
-      if(!got.length){ toast('That file could not be opened. Try another photo.'); return; } shots = []; lookCache = {}; for(let i = 0; i < need(); i++) shots.push(got[i % got.length]); done(); };
+      if(!got.length){ toast('That file couldn’t be opened. Try another photo.'); return; } shots = []; lookCache = {}; for(let i = 0; i < need(); i++) shots.push(got[i % got.length]); done(); };
     q('#ph-base').onchange = async e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f) return; audio(); await prep(); const b = await readFile(f);
-      const s = b && halfShape(b); if(!s){ toast('That is not a half strip. Pick the strip picture your family sent you.'); return; }
+      const s = b && halfShape(b); if(!s){ toast('That isn’t a half strip. Pick the strip picture your family sent you.'); return; }
       base = b; baseShape = s; shots = []; lookCache = {}; setMode('finish'); toast('Their half is in. Now take yours.'); };
     R().addEventListener('click', e => { const o = e.target.closest('.ph-shape button'); if(!o || mode === 'finish') return; if(isStrip()){ shapeS = o.dataset.s; store.set('booth.shapeS', shapeS); } else { shapeO = o.dataset.s; store.set('booth.shapeO', shapeO); }
       pip(600); R().querySelectorAll('.ph-fr').forEach(d => d.innerHTML = framesHTML()); shapes(); setAR(); winCSS(); fit(); layer(); redraw(); });
@@ -248,11 +248,11 @@
   function otherHalf(i){ const o = q('#ph-other'); if(mode === 'finish' && base){ const L = lay('finish'), r = L.cells[i], kx = (base.width || base.naturalWidth) / L.W, ky = (base.height || base.naturalHeight) / L.H, c = document.createElement('canvas'); c.width = r.w / 2; c.height = r.h; c.getContext('2d').drawImage(base, r.x * kx, r.y * ky, r.w / 2 * kx, r.h * ky, 0, 0, c.width, c.height); o.style.backgroundImage = 'url(' + c.toDataURL('image/jpeg', .8) + ')'; o.textContent = ''; } else { o.style.backgroundImage = ''; o.textContent = 'Their half'; } }
   function thumbs(){ const n = need(); q('#ph-thumbs').hidden = n === 1; q('#ph-thumbs').innerHTML = Array.from({length:n}, (_, i) => '<i' + (shots[i] ? ' class="got" style="background-image:url(' + shots[i].thumb + ')"' : i === shots.length ? ' class="next"' : '') + '>' + (shots[i] ? '' : i + 1) + '</i>').join('');
     q('#ph-status').textContent = running ? 'Photo ' + Math.min(n, shots.length + 1) + ' of ' + n : n === 1 ? 'Tap the red button when everyone is in.' : mode === 'strip' ? 'Tap the red button. Four photos, one after another.' : 'Stay on your side of the flower. Four photos, one after another.'; }
-  async function openCam(){ audio(); if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('The camera is not available here. Choose photos instead.'); return; } shots = []; lookCache = {}; running = false; view('ph-cam'); winCSS(); otherHalf(0); thumbs(); fit(); await prep(); redraw(); startCam(); }
+  async function openCam(){ audio(); if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast('The camera isn’t available here. Choose photos instead.'); return; } shots = []; lookCache = {}; running = false; view('ph-cam'); winCSS(); otherHalf(0); thumbs(); fit(); await prep(); redraw(); startCam(); }
   async function startCam(){
     stopCam(); const v = q('#ph-video');
     try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1080}}, audio:false}); }
-    catch(e){ stream = null; toast(e && e.name === 'NotAllowedError' ? 'The camera was not allowed. Choose photos instead.' : 'The camera is not available here. Choose photos instead.'); start(); return; }
+    catch(e){ stream = null; toast(e && e.name === 'NotAllowedError' ? 'The camera wasn’t allowed. Choose photos instead.' : 'The camera isn’t available here. Choose photos instead.'); start(); return; }
     if(!R().classList.contains('on') || q('.ph-cam').hidden){ stopCam(); return; }
     v.srcObject = stream; v.classList.toggle('mirror', facing === 'user'); try{ await v.play(); }catch(e){}
   }

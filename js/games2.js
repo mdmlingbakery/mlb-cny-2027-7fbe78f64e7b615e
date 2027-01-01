@@ -154,7 +154,7 @@
       floats(g, S, dt, W, bigScore(g, S.pts, S.pts === 1 ? 'POINT' : 'POINTS', W, H) + 20); }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
     function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); const rk = rankOf(RANKS, S.pts);
-      finish(ID, {n:S.pts, unit:S.pts === 1 ? 'point' : 'points', cn:rk.cn, en:rk.en, sum:'The lion crossed ' + S.n + (S.n === 1 ? ' pole' : ' poles') + ' and plucked the greens ' + (S.greens === 1 ? 'once.' : S.greens + ' times.') + bestLine('best.lion', S.pts)}); }
+      finish(ID, {n:S.pts, unit:S.pts === 1 ? 'point' : 'points', cn:rk.cn, en:rk.en, sum:'The lion crossed ' + S.n + (S.n === 1 ? ' pole' : ' poles') + (S.greens ? ' and plucked the greens ' + (S.greens === 1 ? 'once.' : S.greens + ' times.') : ' but didn\'t reach the greens this time.') + bestLine('best.lion', S.pts)}); }
     ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.lion', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' points. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
       auto(on){ bot = on; }, press, release, state(){ return S ? {pts:S.pts, n:S.n, greens:S.greens, lives:S.lives, phase:S.phase, art:Object.keys(IM).filter(k => !okIm(IM[k]))} : null; } };
   })();

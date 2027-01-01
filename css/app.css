@@ -1459,3 +1459,9 @@ a.btn{text-decoration:none;text-align:center}
 #room-photo .ph-top{flex:none;height:300px}
 #room-photo .view>.ph-wrap{flex:none;height:300px}
 }
+
+/* Door 1 readability (2 Jan 2027 fresh review): tile labels and tabs were 8 to 9.5px and faint; on the smallest phones the flower badge covered "I'm a" */
+#keys .key span,#keys .key.big span{font-size:9.5px;letter-spacing:.04em;opacity:1}
+.answer .tabs button{font-size:11px;letter-spacing:.2em;color:rgba(255,236,200,.86)}
+.answer .tabs button[aria-pressed="true"]{color:#FFE2A3;border-bottom-width:2px}
+@media (max-width:360px){#keys .key span,#keys .key.big span{font-size:8.6px;letter-spacing:.02em}.bar .iam span{display:none}}
