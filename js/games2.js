@@ -52,7 +52,7 @@
       addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); });
       GOOD.concat(BAD, [CRACKER]).forEach(o => img(o.t)); ['g2/goat-basket', 'leap/meadow.jpg'].forEach(img);
     }
-    function start(){ audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {x:W / 2, tx:W / 2, face:1, items:[], t:0, next:.7, n:0, pts:0, lives:3, row:0, bang:0, floats:[], pops:[], dead:0, why:'', started:false};
+    function start(){ tuneOn(); audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {x:W / 2, tx:W / 2, face:1, items:[], t:0, next:.7, n:0, pts:0, lives:3, row:0, bang:0, floats:[], pops:[], dead:0, why:'', started:false};
       over = false; q(ID, '.g2-n').textContent = '0'; setLives(ID, 3); q(ID, '.gt-tip').hidden = false; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); pip(660); }
     function update(dt){
       if(S.dead){ S.dead -= dt; if(S.dead <= 0) end(); return; }
@@ -81,9 +81,9 @@
       S.pops = S.pops.filter(p => (p.t += dt) < .7); S.pops.forEach(p => { g.globalAlpha = 1 - p.t / .7; g.textAlign = 'center'; g.font = '700 18px "Work Sans",Inter,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#FFF8E4'; g.strokeText(p.s, p.x, p.y - 14 - p.t * 46); g.fillStyle = '#E3372A'; g.fillText(p.s, p.x, p.y - 14 - p.t * 46); g.globalAlpha = 1; });
       floats(g, S, dt, W, bigScore(g, S.pts, S.pts === 1 ? 'POINT' : 'POINTS', W, H)); }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
-    function end(){ over = true; cancelAnimationFrame(raf); const rk = rankOf(RANKS, S.pts);
+    function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); const rk = rankOf(RANKS, S.pts);
       finish(ID, {n:S.pts, unit:S.pts === 1 ? 'point' : 'points', cn:rk.cn, en:rk.en, sum:S.why + ' You caught ' + S.n + (S.n === 1 ? ' lucky thing.' : ' lucky things.') + bestLine('best.catch', S.pts)}); }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.catch', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' points. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
+    ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.catch', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' points. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
       auto(on){ bot = on; }, state(){ return S ? {pts:S.pts, n:S.n, lives:S.lives, t:+S.t.toFixed(1), items:S.items.length, art:Object.keys(IM).filter(k => !okIm(IM[k]))} : null; } };
   })();
 
@@ -110,7 +110,7 @@
     }
     const poleW = i => Math.max(34, 58 - i * .5);
     function grow(){ while(S.poles.length < S.cur + 8){ const i = S.poles.length, p = S.poles[i - 1]; S.poles.push({x:p.x + rnd(96, 150 + Math.min(70, i * 3)), w:poleW(i), h:rnd(-22, 22), greens:i % 6 === 0}); } }
-    function start(){ audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv);
+    function start(){ tuneOn(); audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv);
       S = {poles:[{x:0, w:62, h:0}], cur:0, cam:0, lx:0, ly:0, phase:'idle', c:0, ct:0, air:null, n:0, pts:0, greens:0, lives:3, floats:[], parts:[], beat:0, t:0, wait:0, started:false}; grow();
       over = false; q(ID, '.g2-n').textContent = '0'; setLives(ID, 3); q(ID, '.gt-tip').hidden = false; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); drum(); }
     const rate = () => 210 + Math.min(230, S.n * 7), reach = () => 60 + Math.abs(((S.ct * rate()) % 560) - 280);          /* the marker runs out to 340 and back */
@@ -153,9 +153,9 @@
       S.parts.forEach(p => { g.globalAlpha = clamp(1.4 - p.t, 0, 1); put(g, img('goat/packet'), p.x, p.y, 20, p.r + p.t * 3); g.globalAlpha = 1; });
       floats(g, S, dt, W, bigScore(g, S.pts, S.pts === 1 ? 'POINT' : 'POINTS', W, H) + 20); }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(dt); raf = requestAnimationFrame(loop); }
-    function end(){ over = true; cancelAnimationFrame(raf); const rk = rankOf(RANKS, S.pts);
+    function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); const rk = rankOf(RANKS, S.pts);
       finish(ID, {n:S.pts, unit:S.pts === 1 ? 'point' : 'points', cn:rk.cn, en:rk.en, sum:'The lion crossed ' + S.n + (S.n === 1 ? ' pole' : ' poles') + ' and plucked the greens ' + (S.greens === 1 ? 'once.' : S.greens + ' times.') + bestLine('best.lion', S.pts)}); }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.lion', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' points. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
+    ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.lion', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' points. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
       auto(on){ bot = on; }, press, release, state(){ return S ? {pts:S.pts, n:S.n, greens:S.greens, lives:S.lives, phase:S.phase, art:Object.keys(IM).filter(k => !okIm(IM[k]))} : null; } };
   })();
 
@@ -201,7 +201,7 @@
     function pick(i){ if(over || S.dead || S.fly) return; const d = S.table[i];
       if(d === S.o.d){ S.n++; q(ID, '.g2-n').textContent = S.n; coin(); say(d.cn + ' · ' + d.mean); const L = lay(), p = pos(i, L); S.fly = {i, t:0, x:p[0], y:p[1]}; }
       else { S.wrong = {i, t:0}; miss('That was the ' + d.en + '. ' + S.o.who + ' is still waiting.'); } }
-    function start(){ audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {a:0, dir:1, table:shuffle(DISHES), n:0, lives:3, o:null, fly:null, wrong:null, dead:0, t:0, gone:{}};
+    function start(){ tuneOn(); audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {a:0, dir:1, table:shuffle(DISHES), n:0, lives:3, o:null, fly:null, wrong:null, dead:0, t:0, gone:{}};
       over = false; q(ID, '.g2-n').textContent = '0'; setLives(ID, 3); q(ID, '.dn-say').hidden = true; order(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); pip(660); }
     function update(dt){ S.t += dt; S.a += S.dir * (.34 + Math.min(1.0, S.n * .045)) * dt;
       if(S.dead){ if((S.dead -= dt) <= 0) end(); return; }
@@ -225,9 +225,9 @@
         if(S.wrong && S.wrong.i === i) ox = Math.sin(S.wrong.t * 50) * 5; g.fillStyle = 'rgba(80,40,20,.14)'; g.beginPath(); g.arc(p[0] + ox, p[1] + 4, s * .5, 0, 7); g.fill(); if(okIm(im)) g.drawImage(im, p[0] - s / 2 + ox, p[1] - s / 2, s, s * im.naturalHeight / im.naturalWidth); });
       if(S.fly){ const f = Math.min(1, S.fly.t / .4), e = 1 - (1 - f) * (1 - f), d = S.table[S.fly.i], im = img('g2/dish-' + d.id), x = S.fly.x + (L.cx - S.fly.x) * e * .2, y = S.fly.y + (-L.ds - S.fly.y) * e, s = L.ds * (1 + .25 * Math.sin(f * Math.PI)); g.globalAlpha = 1 - f * .5; if(okIm(im)) g.drawImage(im, x - s / 2, y - s / 2, s, s); g.globalAlpha = 1; } }
     function loop(now){ if(over) return; const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); if(over) return; draw(); raf = requestAnimationFrame(loop); }
-    function end(){ over = true; cancelAnimationFrame(raf); clearTimeout(sayT); const rk = rankOf(RANKS, S.n);
+    function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); clearTimeout(sayT); const rk = rankOf(RANKS, S.n);
       finish(ID, {n:S.n, unit:S.n === 1 ? 'dish passed' : 'dishes passed', cn:rk.cn, en:rk.en, sum:(S.n === 0 ? 'Nobody got their dish. They still love you.' : S.n < 6 ? 'Dinner got off to a slow start.' : S.n < 14 ? 'The table is fed and happy.' : 'Nobody waited long at this table.') + bestLine('best.dinner', S.n)}); }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.dinner', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' dishes. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); clearTimeout(sayT); },
+    ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.dinner', 0); if(b) q(ID, '.g-tick').textContent = 'Your best: ' + b + ' dishes. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); clearTimeout(sayT); },
       auto(on){ bot = on; }, pick, state(){ return S ? {n:S.n, lives:S.lives, mode:S.o && S.o.mode, ask:q(ID, '.dn-ask').textContent, want:S.o && S.table.indexOf(S.o.d), dead:S.dead, art:Object.keys(IM).filter(k => !okIm(IM[k]))} : null; } };
   })();
 })();

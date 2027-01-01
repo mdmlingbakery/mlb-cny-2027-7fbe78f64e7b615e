@@ -122,9 +122,10 @@
           <p class="pa-note"></p>
           <div class="pa-shelf"></div>
         </div>` + endHTML() + '</div>';
+      ['open','front','shut'].forEach(n => { new Image().src = 'assets/pack/box-' + n + '.webp'; });
       wire(ID, start);
     }
-    function start(){ audio(); pay = 0; orders = 0; no = 100 + Math.floor(Math.random() * 800); over = false; busy = false; q(ID, '.pa-pay b').textContent = '$0'; view(ID, 'pa-game'); order(); t0 = performance.now(); tick(); pip(660); }
+    function start(){ tuneOn(); audio(); pay = 0; orders = 0; no = 100 + Math.floor(Math.random() * 800); over = false; busy = false; q(ID, '.pa-pay b').textContent = '$0'; view(ID, 'pa-game'); order(); t0 = performance.now(); tick(); pip(660); }
     function tick(){ if(over) return; const left = Math.max(0, 1 - (performance.now() - t0) / (SECONDS * 1000)); const f = q(ID, '.pa-fuse'); f.style.width = (left * 100) + '%'; f.classList.toggle('hot', left < .2); if(left <= 0){ end(); return; } raf = requestAnimationFrame(tick); }
     /* THE PACKING LINE (2 Jan 2027, Kien: it felt like a quiz). Gifts now fly off the shelf into an open carton on the bench;
        a full carton is closed, taped, stamped and rolled off down the belt to the van, and an empty one rolls in. */
@@ -157,12 +158,12 @@
           setTimeout(() => { if(!over) order(); }, 800); });
       } else { buzz(); b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); const bx = box(); bx.classList.remove('nope'); void bx.offsetWidth; bx.classList.add('nope'); pay = Math.max(0, pay - 2); q(ID, '.pa-pay b').textContent = '$' + pay; pop('−$2', 1); q(ID, '.pa-note').textContent = 'Not on this order. $2 off your pay.'; }
     }
-    function end(){
+    function end(){ tuneOff();
       over = true; cancelAnimationFrame(raf); const rank = rankOf(PACK_RANKS, orders), best = store.get('best.packer', 0); if(pay > best) store.set('best.packer', pay);
       finish(ID, {n: orders, unit: orders === 1 ? 'order packed' : 'orders packed', cn: '$' + pay, en: rank.en,
         sum: orders === 0 ? 'The van left empty. Have another go.' : (pay > best && best ? 'Your best shift yet. ' : '') + 'Your pay packet for one shift. It is play money, sadly.'});
     }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.packer', 0); if(b) q(ID, '.g-tick').textContent = 'Your best shift: $' + b + '. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); } };
+    ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.packer', 0); if(b) q(ID, '.g-tick').textContent = 'Your best shift: $' + b + '. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); } };
   })();
 
   /* ---------------- WHAT'S WRONG IN THIS HOUSE ---------------- */
@@ -284,7 +285,7 @@
       ['meadow','meadow-summer','run1','run2','run3','run4','run5','run6','fence','bush','gifts','kumquat','gate','puddle','tuft','tins','post','crates','ingot','mandarin','cracker'].forEach(lpic);
     }
     function fresh(){ S = {y:0, vy:0, air:0, dist:0, v:250, obs:[], pk:[], nextX:520, packets:0, herd:0, hist:[], t:0, note:0, dead:null, deadT:0, floats:[], puffs:[], started:false, items:[], nextItem:1500, gold:0, magnet:0, flash:0, talls:0, got:{}}; }
-    function start(){ view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
+    function start(){ tuneOn(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); fresh(); over = false; q(ID, '.gt-pk').textContent = '0'; q(ID, '.lp-herd').textContent = 'Herd of 1'; q(ID, '.gt-tip').hidden = false;
       cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); }
     function jump(){ if(over || !S || S.dead || S.air >= 2) return; audio(); S.vy = S.air ? 600 : 720; S.air++; S.started = true; if(!sim){ q(ID, '.gt-tip').hidden = true; const f = NOTES[S.note++ % NOTES.length] * (S.air === 2 ? 1.5 : 1); goatSay('jump', f); } }
     function spawn(){ const r = Math.random(), far = S.dist > 8000;
@@ -384,9 +385,9 @@
           g.fillStyle = 'rgba(255,250,235,.92)'; g.fillRect(W / 2 - tw / 2, y - 16, tw, 22); g.fillStyle = '#E3372A'; g.fillText(f.s, W / 2, y); g.globalAlpha = 1; }); }
     }
     const WHY = {fence:'A fence caught a hoof.', gate:'The gate was a tall one.', bush:'Straight into the bush.', puddle:'Goats do not like getting wet.', gifts:'Right into the gift boxes.', kumquat:'The kumquat tree did not move.', tins:'The cookie tins were stacked too high for one hop.', post:'The lantern post needed a second hop.', crates:'A tower of oranges, and one goat.'};
-    function end(){ over = true; cancelAnimationFrame(raf); const m = Math.floor(S.dist / 40), best = store.get('best.leap', 0) || 0, rk = rankOf(RANKS, m); if(m > best) store.set('best.leap', m);
+    function end(){ tuneOff(); over = true; cancelAnimationFrame(raf); const m = Math.floor(S.dist / 40), best = store.get('best.leap', 0) || 0, rk = rankOf(RANKS, m); if(m > best) store.set('best.leap', m);
       finish(ID, {n:S.packets, unit:S.packets === 1 ? 'red packet' : 'red packets', cn:rk.cn, en:rk.en, sum:(WHY[S.dead] || '') + ' You ran ' + m + ' metres with a herd of ' + (S.herd + 1) + '.' + (m > best && best ? ' A new best.' : best ? ' Your best is ' + Math.max(best, m) + '.' : '')}); }
-    ROOMS[ID] = { open(){ if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.leap', 0); if(b) q(ID, '.g-tick').textContent = 'Your best run: ' + b + ' metres. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
+    ROOMS[ID] = { open(){ tuneOff(); if(!R(ID).innerHTML) build(); over = true; cancelAnimationFrame(raf); intro(ID); const b = store.get('best.leap', 0); if(b) q(ID, '.g-tick').textContent = 'Your best run: ' + b + ' metres. ' + ticketLine(ID); }, close(){ over = true; cancelAnimationFrame(raf); },
       auto(on){ bot = on; }, skip(mm){ SO = mm; }, state(){ return S ? {m:Math.floor(S.dist / 40), packets:S.packets, herd:S.herd, v:Math.round(S.v), obs:S.obs.length, pk:S.pk.length, dead:S.dead, y:Math.round(S.y), frame:stride(0), gold:+S.gold.toFixed(2), magnet:+S.magnet.toFixed(2), got:S.got, talls:S.talls, items:S.items.length, next:(o => o ? [o.type, Math.round(o.wx - S.dist)] : null)(S.obs.find(o => o.wx + o.w > S.dist)), flew:S.obs.filter(o => o.fly).length, art:Object.keys(LP).filter(k => !okIm(LP[k]))} : null; },
       soak(sec){ const keep = [S, bot, over, W]; sim = true; bot = true; over = false; simLog = {deaths:{}, runs:[]}; W = W || 390; fresh(); let far = 0; for(let i = 0; i < sec * 60; i++){ update(1 / 60); far = Math.max(far, S.dist); } const r = {deaths:simLog.deaths, got:Object.assign({}, S.got), talls:S.talls, runs:simLog.runs.length, longest:Math.round(far / 40), list:simLog.runs.slice(0, 12), obs:S.obs.length, hist:S.hist.length}; sim = false; [S, bot, over] = keep; return r; } };
   })();

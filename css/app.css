@@ -1349,7 +1349,8 @@ a.btn{text-decoration:none;text-align:center}
 #room-door .doorway.h3{--wall:#CFC1E6;--door:#E0A233;--trim:#FFFDF7;--dark:#B47C1E}
 #room-door .doorway.h4{--wall:#A9CDE8;--door:#D9503A;--trim:#FFFDF7;--dark:#AE3424}
 #room-door .doorway.h5{--wall:#E9695A;--door:#2F7357;--trim:#F6D57C;--dark:#215440}
-#room-door .doorway.come>*{animation:drcome .34s cubic-bezier(.2,.8,.3,1)}
+/* the reply bubble is left out: this slide-in was overriding its own pop-in, so it never appeared (2 Jan 2027) */
+#room-door .doorway.come>*:not(.dr-bub){animation:drcome .34s cubic-bezier(.2,.8,.3,1)}
 @keyframes drcome{from{translate:70px 0;opacity:0}}
 #room-door .doorway>.arch{bottom:14px;top:20px;background:linear-gradient(180deg,#5A3A22 0,#2E1D12 80%);box-shadow:0 0 0 6px var(--trim),0 0 0 8px rgba(22,50,74,.22),0 10px 18px rgba(22,50,74,.2)}
 #room-door .doorway>.arch::before{display:none}
@@ -1373,10 +1374,42 @@ a.btn{text-decoration:none;text-align:center}
 #room-door .lan{top:-2px;z-index:3}
 @media (max-width:350px){.dr-win{width:28px}.dr-win.l{left:8px}.dr-win.r{right:8px}.dr-pot.l{left:9px}.dr-pot.r{right:9px}}
 @media (max-height:600px){.dr-pot::before{width:30px;height:30px;margin-left:-15px}.dr-win{top:22%}}
-@media (prefers-reduced-motion:reduce){#room-door .doorway.come>*{animation:none}.dr-doors i{transition:none}}
+@media (prefers-reduced-motion:reduce){#room-door .doorway.come>*:not(.dr-bub){animation:none}.dr-doors i{transition:none}}
 .hb-card span{white-space:nowrap;letter-spacing:.14em;font-size:8px}
 .hb.open .hb-card{transform:translateY(-108px)}
 @media (max-height:800px){.hb{width:110px;height:200px}.hb-card{left:9px;right:9px;height:140px}.hb.open .hb-card{transform:translateY(-100px)}.hb-seal{width:48px;height:48px;line-height:46px;font-size:26px}.pile{min-height:304px}}
 @media (max-height:700px){.hb{width:88px;height:160px}.hb-card{left:7px;right:7px;height:120px}.hb-card span{font-size:7px;letter-spacing:.1em}.hb.open .hb-card{transform:translateY(-92px)}.hb-seal{width:40px;height:40px;line-height:38px;font-size:22px}.pile{min-height:256px}#room-play .p-end .pile{height:256px}}
 @media (max-height:600px){.hb{width:74px;height:135px}.hb-card{left:5px;right:5px;top:6px;height:104px;padding-top:9px}.hb-card span{font-size:6.5px;letter-spacing:.06em}.hb.open .hb-card{transform:translateY(-76px)}.hb-seal{width:34px;height:34px;line-height:32px;font-size:18px}.pile{min-height:214px}#room-play .p-end .pile{height:200px}}
 @media (min-height:701px) and (max-height:800px){.hb{width:98px;height:178px}.hb-card{left:8px;right:8px;height:128px}.hb-card b{font-size:46px}.hb.open .hb-card{transform:translateY(-94px)}.hb-seal{width:44px;height:44px;line-height:42px;font-size:24px}.pile{min-height:276px}}
+/* home header fits above the picture (2 Jan 2027): smaller logo, tighter title, so "Greet first. Cookies after." is never under the photo */
+.intro .top{padding-top:11px}
+.intro .top .blogo{height:24px;width:auto}
+.intro h1{margin-top:3px;font-size:min(34px,9vw);line-height:1.12}
+.intro .en{margin-top:1px;font-size:14px;line-height:1.3}
+@media (max-width:350px){.intro .top{padding-top:9px}.intro .top .blogo{height:21px}.intro .en{font-size:13px}}
+
+#room-door .dr-bub{z-index:6}
+/* ---- Packer For A Day: illustrated carton and packing room (2 Jan 2027, Kien: the box was ugly). Pieces cut by build_pack_assets.py ---- */
+#room-packer .pa-bench{--bw:min(38vw,182px);height:min(42.4vw,204px);background:#FCEFD3 url(../assets/pack/room.webp) 50% 100%/cover no-repeat;box-shadow:inset 0 8px 10px -8px rgba(22,50,74,.25)}
+#room-packer .pa-belt,#room-packer .pa-van,#room-packer .pa-fl,#room-packer .pa-tape,#room-packer .pa-lab{display:none}
+#room-packer .pa-box{left:50%;bottom:min(8.9vw,42.8px);width:var(--bw);height:calc(var(--bw) / 1.2646);margin-left:calc(var(--bw) / -2);background:url(../assets/pack/box-open.webp) 50% 100%/100% 100% no-repeat;transform-origin:50% 100%}
+#room-packer .pa-box::before{content:'';position:absolute;left:10%;right:10%;bottom:-5%;height:12%;border-radius:50%;background:rgba(10,20,30,.38);filter:blur(4px);z-index:-1}
+#room-packer .pa-box.out{transform:translateX(min(95vw,460px))}
+#room-packer .pa-in{left:26.3%;right:26.5%;bottom:50%;top:auto;height:40%;padding:0;gap:0;background:none;border-radius:0;align-items:flex-end;justify-content:center;overflow:visible;opacity:1;transition:none}
+#room-packer .pa-in img{width:calc(var(--bw) * .21);height:calc(var(--bw) * .21);margin:0 calc(var(--bw) * -.022);border-radius:6px;box-shadow:0 0 0 1.5px #FFFDF7,0 2px 4px rgba(0,0,0,.35)}
+#room-packer .pa-in img:nth-child(even){margin-bottom:calc(var(--bw) * .05)}
+#room-packer .pa-front{inset:0;height:auto;border-radius:0;background:url(../assets/pack/box-front.webp) 50% 100%/100% 100% no-repeat;box-shadow:none}
+#room-packer .pa-box.shut{background-image:url(../assets/pack/box-shut.webp);animation:pashut .22s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pashut{0%{transform:scale(1.05,.9)}100%{transform:none}}
+#room-packer .pa-box.shut .pa-front{background-image:none}
+#room-packer .pa-box.shut .pa-in{display:none}
+#room-packer .pa-front .pa-stamp{left:50%;right:auto;top:66%;bottom:auto;margin-left:calc(var(--bw) * .02);font-size:calc(var(--bw) * .062);padding:2px 5px 1px;border-width:1.5px;letter-spacing:.14em;color:#A81F16;border-color:#A81F16;background:rgba(255,248,230,.35)}
+@media (max-height:700px){#room-packer .pa-bench{--bw:min(34vw,150px);height:min(42.4vw,150px)}}
+@media (max-height:600px){#room-packer .pa-bench{--bw:min(33vw,120px);height:min(42.4vw,126px);margin-top:4px}#room-packer .pa-box{height:calc(var(--bw) / 1.2646)}#room-packer .pa-in{bottom:50%;height:40%}}
+@media (prefers-reduced-motion:reduce){#room-packer .pa-box.shut{animation:none}}
+/* red packet label: room to breathe inside the card's gold line (2 Jan 2027) */
+.hb-card{padding-left:7px;padding-right:7px;box-sizing:border-box}
+.hb-card span{display:block;max-width:100%;white-space:normal;text-align:center;line-height:1.25;letter-spacing:.1em;font-size:7.5px;overflow-wrap:break-word}
+@media (max-height:700px){.hb-card span{font-size:6.5px;letter-spacing:.06em}}
+@media (max-height:600px){.hb-card span{font-size:6px;letter-spacing:.04em}}
+#room-packer .pa-earn{left:50%;top:3px;font-size:24px;text-shadow:0 0 5px #FFF7E6,0 0 9px #FFF7E6,0 0 14px #FFF7E6}

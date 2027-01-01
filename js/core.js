@@ -132,12 +132,19 @@ function themeOn(level){ themeWant = level || .3; if(muted || document.hidden) r
   const go = () => themeVol(Math.min(1, themeWant / .3), 900);
   if(themeEl.paused){ let p; try{ p = themeEl.play(); }catch(e){} if(p && p.then) p.then(go).catch(() => {}); else go(); } else go(); }
 function themeOff(){ themeWant = 0; if(!themeEl) return; const el = themeEl; themeVol(0, 450, () => { if(!themeWant) try{ el.pause(); }catch(e){} }); }
+/* THE GAMES TUNE (2 Jan 2027): one light loop under the five action games (goat run, catch, lion, dinner rush, packer). Same kind of
+   player as the home theme, so it pauses when the page is hidden and comes back on return; it follows the sound button. */
+let tuneEl = null, tuneWant = false;
+function tuneOn(){ tuneWant = true; if(muted || document.hidden) return;
+  if(!tuneEl){ tuneEl = new Audio('assets/sfx/games-soft.mp3'); tuneEl.loop = true; tuneEl.preload = 'auto'; tuneEl.setAttribute('playsinline', ''); }
+  try{ tuneEl.volume = 1; }catch(e){} if(tuneEl.paused){ try{ const p = tuneEl.play(); if(p && p.catch) p.catch(() => {}); }catch(e){} } }
+function tuneOff(){ tuneWant = false; if(!tuneEl) return; try{ tuneEl.pause(); tuneEl.currentTime = 0; }catch(e){} }
 /* the effects engine: asked to wake on every return and every touch. If it still will not run, it is replaced with a fresh one */
-const soundBack = () => { if(muted || document.hidden) return; if(themeWant && !themeLive()) themeOn(themeWant); if(!ac || ac.state === 'running') return; try{ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); }catch(e){} };
+const soundBack = () => { if(muted || document.hidden) return; if(themeWant && !themeLive()) themeOn(themeWant); if(tuneWant && tuneEl && tuneEl.paused) tuneOn(); if(!ac || ac.state === 'running') return; try{ const r = ac.resume(); if(r && r.catch) r.catch(() => {}); }catch(e){} };
 let acTries = 0;
 const soundRenew = () => { if(!ac || muted || document.hidden || ac.state === 'running') return; setTimeout(() => { if(!ac || ac.state === 'running' || document.hidden || ++acTries > 6) return;
   try{ ac.close(); }catch(e){} try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ ac = null; } }, 600); };
-document.addEventListener('visibilitychange', () => { if(document.hidden){ if(themeEl){ clearInterval(themeFade); try{ themeEl.pause(); }catch(e){} } } else soundBack(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ if(themeEl){ clearInterval(themeFade); try{ themeEl.pause(); }catch(e){} } if(tuneEl){ try{ tuneEl.pause(); }catch(e){} } } else soundBack(); });
 addEventListener('pageshow', soundBack); addEventListener('focus', soundBack);
 function tone(f, at, dur, type, vol, to){ if(!ac || muted) return; const t = ac.currentTime + (at||0), o = ac.createOscillator(), g = ac.createGain();
   o.type = type || 'triangle'; o.frequency.setValueAtTime(f, t); if(to) o.frequency.exponentialRampToValueAtTime(to, t + dur);

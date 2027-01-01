@@ -67,7 +67,7 @@ function openRoom(id, arg){
   r.classList.add('on'); r.scrollTop = 0; setHash(id); if(ROOMS[id] && ROOMS[id].open) ROOMS[id].open(arg); navSync();
   const i = HOUSES.findIndex(h => h.id === id); if(i >= 0 && i !== cur){ cur = -1; setHouse(i); $('#track').scrollLeft = i * $('#track').clientWidth; }
 }
-function closeRoom(){ const was = !!$('.room.on'); $$('.room.on').forEach(r => { r.classList.remove('on'); const id = r.id.slice(5); if(ROOMS[id] && ROOMS[id].close) ROOMS[id].close(); }); setHash(''); paintChip(); navSync(); if(was) themeOn(.22); }
+function closeRoom(){ tuneOff(); const was = !!$('.room.on'); $$('.room.on').forEach(r => { r.classList.remove('on'); const id = r.id.slice(5); if(ROOMS[id] && ROOMS[id].close) ROOMS[id].close(); }); setHash(''); paintChip(); navSync(); if(was) themeOn(.22); }
 /* go from anywhere to a door's content, used by links between rooms */
 const atHome = () => !$('.room.on') && !$('#sheet').classList.contains('up');
 /* THE WELCOME PAGE. Shown once the opening has played: the theme, a short story, and a card for every door.
@@ -143,7 +143,7 @@ function invite(hash, go){
   $('#knock').onclick = () => { if(busy) return; busy = true; audio(); const h = HOUSES[cur]; h.id === 'call' ? knockCall() : knockRoom(h); };
   $('#home').onclick = () => { leaveCall(); pip(520); };
   muted = store.get('muted', false); $('#mute').setAttribute('aria-pressed', muted);
-  $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(muted) themeOff(); else { audio(); pip(700); if(atHome()) themeOn(.3); } };
+  $('#mute').onclick = () => { muted = !muted; store.set('muted', muted); $('#mute').setAttribute('aria-pressed', muted); if(muted){ themeOff(); const w = tuneWant; tuneOff(); tuneWant = w; } else { audio(); pip(700); if(atHome()) themeOn(.3); else if(tuneWant) tuneOn(); } };
   /* the theme tries to start the moment the home page loads (20 Dec 2026). Most phones and browsers refuse sound until the visitor has touched the page,
      so when the try is refused it starts on the very first touch, key or click anywhere, whichever comes first */
   /* this listener stays for the whole visit (24 Dec 2026). It used to remove itself once the music had started, so after a switch to another app
