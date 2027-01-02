@@ -30,7 +30,23 @@
   /* a pair that only differs by older and younger (堂哥 / 堂弟, 表姐 / 表妹) */
   const ageSplit = t => t.length === 2 && t[0].length === t[1].length && t[0].slice(0, -1) === t[1].slice(0, -1) && /[哥姐]$/.test(t[0]) && /[弟妹]$/.test(t[1]);
   const byAge = (t, m) => m && m.a && ageSplit(t) ? [m.a === 'y' ? t[1] : t[0]] : t;
-  const titleFor = m => { const t0 = seatOf(keysOf(m.p), seatPath(), fam.s).slice(0,2), t = seat ? t0 : byAge(t0, m); return t.length && t.every(x => pinyin(x) && (!seat || x.length <= 4)) ? t : t.length ? ['亲戚'] : t; };   /* the far-side 亲戚 rule is for when someone else is seated; your own great-grandparents keep their full title */
+  /* two people added the same way ("dad's elder brother's son" twice) are brothers, or cousins when their fathers differ:
+     seen from one of them, the other must not come out as "you" (3 Jan 2027 test) */
+  const twinTitle = m => { if(!seat) return null; const sm = fam.h[seat.h].m[seat.m]; if(!sm || m === sm || m.p.join() !== sm.p.join()) return null;
+    const lk = m.p[m.p.length - 1]; if(lk > 5 && lk < 8) return null; const male = KEYS[lk].male, me = KEYS[sm.p[sm.p.length - 1]].male ? 1 : 0; let t;
+    if((m.u || '') === (sm.u || '') || m.p.length < 2) t = male ? ['哥哥', '弟弟'] : ['姐姐', '妹妹'];
+    else { const pk = KEYS[m.p[m.p.length - 2]]; t = lookup(keysOf([pk.male ? 0 : 1, pk.male ? 2 : 4, lk]), me).fwd.slice(0, 2); }
+    if(m.a && sm.a && m.a !== sm.a && t.length === 2) t = [m.a === 'o' ? t[0] : t[1]]; return t; };
+  /* seen from someone else on the list: work out older or younger from what the builder marked (older or younger than the builder) */
+  const seatM = () => seat ? fam.h[seat.h].m[seat.m] : null;
+  const seatAge = (t, m) => { const sm = seatM(); if(!sm || !ageSplit(t)) return t; if(m && m.a && sm.a && m.a !== sm.a) return [m.a === 'o' ? t[0] : t[1]]; return t; };
+  /* textbook in-law titles nobody says at the door (姊妹姻侄, 叔眷姨母): a relative sees 亲戚 instead */
+  const bookish = x => /[眷姻]|^姊妹/.test(x);
+  const titleFor = m => { const tt = twinTitle(m); if(tt) return tt; const t0 = seatOf(keysOf(m.p), seatPath(), fam.s).slice(0,2), t = seat ? seatAge(t0, m) : byAge(t0, m); return t.length && t.every(x => pinyin(x) && (!seat || (x.length <= 4 && !bookish(x)))) ? t : t.length ? ['亲戚'] : t; };
+  /* one line for a tree face: a pair that only differs by age and can't be settled reads 堂哥/弟 rather than guessing */
+  const sibPair = t => t.length === 2 && ((t[0] === '哥哥' && t[1] === '弟弟') || (t[0] === '姐姐' && t[1] === '妹妹'));
+  const faceCn = t => sibPair(t) ? t[0][0] + '/' + t[1][0] : t.length === 2 && ageSplit(t) ? t[0] + '/' + t[1].slice(-1) : t[0];
+  const facePy = t => { if(sibPair(t)) return (pinyin(t[0]) || '').split(' ')[0] + ' / ' + (pinyin(t[1]) || '').split(' ')[0]; if(t.length === 2 && ageSplit(t)){ const a = pinyin(t[0]) || '', b = (pinyin(t[1]) || '').split(' ').pop(); return a + ' / ' + b; } return pinyin(t[0]) || ''; };   /* the far-side 亲戚 rule is for when someone else is seated; your own great-grandparents keep their full title */
   const people = () => fam.h.reduce((n,h) => n + h.m.length, 0);
 
   function draw(){
@@ -49,8 +65,8 @@
       h += `<div class="f-top"><div><small>${shared ? 'Sent to you' : 'Your house list'}</small><h2>${esc(fam.n || 'Our family')}</h2></div>
         <button class="seat" id="f-seat"><small>I am</small><b>${esc(who)}</b></button></div>`;
       if(shared && !seat && !store.get('seen-' + pack(fam).slice(0,12))) h += '<p class="f-hint">Tap <b>I am</b> and choose yourself. Every title below changes to what <b>you</b> call them.</p>';
-      if(seat){ const t = seatOf([], seatPath(), fam.s).slice(0,2);
-        h += `<article class="f-house from" style="--c:var(--navy)"><ul><li><span>${esc(fam.me || 'The one who sent this')}<em>made this list</em></span><b>${t.length && t.every(x => pinyin(x) && x.length <= 4) ? t.join(' · ') : t.length ? '亲戚' : '问一问'}</b><small>${t.length && t.every(x => pinyin(x) && x.length <= 4) ? t.map(pinyin).join(' · ') : ''}</small></li></ul></article>`; }
+      if(seat){ let t = seatOf([], seatPath(), fam.s).slice(0,2); const sm0 = seatM(); if(sm0 && sm0.a && ageSplit(t)) t = [sm0.a === 'o' ? t[1] : t[0]];
+        h += `<article class="f-house from" style="--c:var(--navy)"><ul><li><span>${esc(fam.me || 'The one who sent this')}<em>made this list</em></span><b>${t.length && t.every(x => pinyin(x) && x.length <= 4 && !bookish(x)) ? t.join(' · ') : t.length ? '亲戚' : '问一问'}</b><small>${t.length && t.every(x => pinyin(x) && x.length <= 4) ? t.map(pinyin).join(' · ') : ''}</small></li></ul></article>`; }
       fam.h.forEach((ho, hi) => {
         const g = GIFTS[ho.g];
         h += `<article class="f-house" style="--c:${COLS[hi % COLS.length]}"><header><i></i><div><b>${esc(ho.n)}</b><span>${HOUSE_WHEN[ho.w] || ''} · ${ho.m.length} ${ho.m.length === 1 ? 'person' : 'people'}</span></div>${shared ? '' : '<button class="link" data-edit="' + hi + '">Edit</button>'}</header><ul>`;
@@ -283,7 +299,7 @@
 
   function pickSeat(){
     let h = '<div class="mhead"><h3>Who are you?</h3><button class="link" id="s-x">Close</button></div><p class="mp">Choose yourself. The titles change to what you call everyone.</p><div class="seats">';
-    h += `<button class="sopt${seat ? '' : ' on'}" data-s="me"><b>${esc(fam.me || (shared ? 'The one who sent this' : 'Me'))}</b><span>${shared ? 'sent you the link' : 'I built this street'}</span></button>`;
+    h += `<button class="sopt${seat ? '' : ' on'}" data-s="me"><b>${esc(fam.me || (shared ? 'The one who sent this' : 'Me'))}</b><span>${shared ? 'sent you the link' : 'made this list'}</span></button>`;
     fam.h.forEach((ho, hi) => ho.m.forEach((m, mi) => h += `<button class="sopt${isSeat(hi, mi) ? ' on' : ''}" data-s="${hi}.${mi}"><b>${esc(label(m))}</b><span>${esc(ho.n)}</span></button>`));
     modal(h + '</div>'); $('#s-x').onclick = closeModal;
     $$('.sopt').forEach(b => b.onclick = () => { const v = b.dataset.s; seat = v === 'me' ? null : {h:+v.split('.')[0], m:+v.split('.')[1]}; store.set('seen-' + pack(fam).slice(0,12), 1); closeModal(); draw(); chime(); });
@@ -313,7 +329,9 @@
           <div class="mbtns"><button type="button" class="btn" id="a-x">Done</button></div></div>`;
       }else if(adding){
         /* 3 Jan 2027: older or younger than me, when the title depends on it; and whose child or partner, when two people share the description above them */
-        const extra = () => { let s = ''; const f = lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2), last = KEYS[adding.p[adding.p.length - 1]];
+        /* one dad and one mum each (3 Jan 2027 test: a second Dad had nowhere to go in the tree) */
+        const twin = () => { const k = adding.p[adding.p.length - 1]; if(k !== 0 && k !== 1) return null; const q = adding.p.join(','); return ho.m.find((m, i) => i !== adding.edit && m.p.join(',') === q && (m.u || '') === (adding.u || '')) || null; };
+        const extra = () => { let s = ''; const tw = twin(); if(tw) return '<p class="f-note a-twin">' + esc(chainShort(keysOf(adding.p))) + ' is already on the list' + (tw.n ? ' as ' + esc(tw.n) : '') + '. Tap them in the tree to change them.</p>'; const f = lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2), last = KEYS[adding.p[adding.p.length - 1]];
           if(adding.p.length && ageSplit(f)) s += '<div class="astep"><b>3</b>Older or younger than you</div><div class="chips pick" id="a-age"><button type="button" data-a="o" aria-pressed="' + (adding.a === 'o') + '">Older · ' + f[0] + '</button><button type="button" data-a="y" aria-pressed="' + (adding.a === 'y') + '">Younger · ' + f[1] + '</button></div>';
           const ps = parents(); if(ps.length > 1){ if(!ps.some(o => ensureIds(ho) && o.m.id === adding.u)) adding.u = ps[0].m.id;
             s += '<div class="astep"><b>' + (ageSplit(f) ? 4 : 3) + '</b>Whose ' + esc(last.en.toLowerCase()) + '</div><div class="chips pick" id="a-up">' + ps.map(o => '<button type="button" data-u="' + o.m.id + '" aria-pressed="' + (adding.u === o.m.id) + '">' + esc(label(o.m)) + '</button>').join('') + '</div>'; }
@@ -329,7 +347,7 @@
           <div class="akeys"${edit && !adding.chg ? ' hidden' : ''}>${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
           ${extra()}
           ${edit ? quickHTML(adding.p, adding.n || chainShort(p)) : ''}
-          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${!edit && p.length ? '<button type="button" class="link a-more" id="a-more">Add them, then another ' + esc((p[p.length - 1].sh || p[p.length - 1].en).toLowerCase()) + '</button>' : ''}${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
+          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length && !twin() ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${!edit && p.length && !twin() && ![0, 1].includes(adding.p[adding.p.length - 1]) ? '<button type="button" class="link a-more" id="a-more">Add them, then another ' + esc((p[p.length - 1].sh || p[p.length - 1].en).toLowerCase()) + '</button>' : ''}${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
       }else{
         h += '<button type="button" class="f-add small" id="h-addm"><i>+</i>Add a person</button>';
         h += `<div class="fld"><span>What you're bringing</span></div><div class="gpick" id="h-g"><button type="button" aria-pressed="${!ho.g}" data-g=""><i>?</i><span>Not sure yet</span></button>${Object.keys(GIFTS).map(k => '<button type="button" aria-pressed="' + (ho.g === k) + '" data-g="' + k + '"><img src="assets/gifts/' + GIFTS[k].img + '.jpg" alt="" loading="lazy"><span>' + esc(GIFTS[k].name.replace(/^[一-鿿]+ /, '')) + '</span></button>').join('')}</div>
@@ -455,7 +473,7 @@
     const gmin = Math.min.apply(null, trees.map(t => Math.min.apply(null, t.nodes.map(n => n.g)))), gmax = Math.max.apply(null, trees.map(t => Math.max.apply(null, t.nodes.map(n => n.g))));
     const TOP = TPAD + (trees.length > 1 ? 34 : 0), Y = g => TOP + (g - gmin) * TGH, out = {nodes:[], paths:[], labels:[]}; let ox = 0;
     trees.forEach(t => { const xs = t.nodes.map(n => n.x), x0 = Math.min.apply(null, xs) - .5, w = Math.max.apply(null, xs) + .5 - x0, X = x => TPAD + (ox + x - x0) * TCW;
-      if(trees.length > 1) out.labels.push({x:TPAD + (ox + w / 2) * TCW, y:TPAD - 4, t:nameOf(t.who) + "'s family"});
+      if(trees.length > 1) out.labels.push({x:TPAD + (ox + w / 2) * TCW, y:TPAD - 4, t:t.who.root ? (fam.me ? fam.me + "'s family" : shared ? "The sender's family" : 'Your family') : nameOf(t.who) + "'s family"});
       t.nodes.forEach(n => out.nodes.push({n, px:X(n.x), py:Y(n.g)}));
       t.L.forEach(l => { if(l.couple){ for(let i = 1; i < l.couple.length; i++) out.paths.push('M' + (X(l.couple[i - 1].x) + 30) + ' ' + (Y(l.couple[i].g) + 28) + 'H' + (X(l.couple[i].x) - 30)); return; }
         const to = l.to || l.bracket, bus = Y(to[0].g) - 15, xs = to.map(k => X(k.x)); let d = '';
@@ -470,8 +488,9 @@
     /* what each person shows: the same name, title and pinyin as everywhere else, from whoever "I am" is set to */
     out.nodes.forEach(o => { const x = o.n.link || o.n; o.link = !!o.n.link; o.ghost = !!x.ghost; o.name = nameOf(x);
       o.mi = x.mi; o.root = !!x.root; o.p = x.p;
-      if(x.root){ const t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(v => pinyin(v) && v.length <= 4); o.me = !S; o.cn = S ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = S && ok ? pinyin(t[0]) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = S && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
-      else { const t = ed ? byAge(lookup(keysOf(x.p), fam.s).fwd.slice(0,2), x.m) : titleFor(x.m || {p:x.p}); o.me = !!(!ed && x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
+      if(x.root){ let t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : []; const sm = S ? seatM() : null; if(sm && sm.a && ageSplit(t)) t = [sm.a === 'o' ? t[1] : t[0]];
+        const ok = t.length && t.every(v => pinyin(v) && v.length <= 4 && !bookish(v)); o.me = !S; o.cn = S ? (ok ? faceCn(t) : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = S && ok ? facePy(t) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = S && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
+      else { const t = ed ? byAge(lookup(keysOf(x.p), fam.s).fwd.slice(0,2), x.m) : titleFor(x.m || {p:x.p}); o.me = !!(!ed && x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? faceCn(t) : '问一问'; o.sub = o.me ? '' : t.length ? facePy(t) : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me || ageSplit(t) || sibPair(t) ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
     return out; }
 
   /* THE TREE IN THE PAGE (2 Jan 2027, Kien: the dragged-about tree was messy, show the tidy whole tree everywhere).

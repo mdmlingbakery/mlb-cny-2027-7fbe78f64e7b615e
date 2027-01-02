@@ -1474,3 +1474,9 @@ a.btn{text-decoration:none;text-align:center}
 .qadd button b{font-family:"Noto Serif SC",serif;font-weight:900;color:var(--red);margin-right:5px;font-size:13px}
 .a-more{display:block;margin:12px auto 0;font-size:12px}
 .akeys[hidden]{display:none!important}
+.a-twin{color:#B5362B;font-weight:600;margin:6px 0 10px}
+/* 3 Jan 2027 test: five tiles always fit the row, even on a 320 phone */
+.akeys{grid-template-columns:repeat(5,minmax(0,1fr))}
+.akeys button{min-width:0;overflow:hidden}
+.akeys button span{white-space:normal;line-height:1.15;overflow-wrap:anywhere}
+@media (max-width:360px){.akeys{gap:4px}.akeys button span{font-size:7.4px;letter-spacing:.02em}.akeys button b{font-size:16px}}
