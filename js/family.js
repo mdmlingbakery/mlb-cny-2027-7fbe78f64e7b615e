@@ -294,6 +294,7 @@
   function editHouse(hi){
     const isNew = hi < 0; const ho = ensureIds(isNew ? {n:'', w:fam.h.length ? 1 : 0, g:'', m:[]} : JSON.parse(JSON.stringify(fam.h[hi])));
     let adding = null, fresh = -1;   /* adding: the path being built for a new person. fresh: the person just added, so their face can pop into the tree */
+    const parents = () => { if(adding.p.length < 2) return []; const q = adding.p.slice(0, -1).join(','); return ho.m.map((m, i) => ({m, i})).filter(o => o.m.p.join(',') === q && o.i !== adding.edit); };   /* used by both the adder and its buttons, so it lives here (3 Jan 2027 fix) */
     const paint = () => {
       let h = `<div class="mhead"><h3>${isNew ? 'Add a house' : 'Edit this house'}</h3><button class="link" id="h-x">Cancel</button></div>`;
       if(isNew && !fam.h.length) h += `<div class="two"><label class="fld"><span>Your family</span><input id="h-fam" maxlength="30" placeholder="The Tan family" value="${esc(fam.n)}" autocomplete="off"></label><label class="fld"><span>Your name</span><input id="h-me" maxlength="24" placeholder="Mei Ling" value="${esc(fam.me || '')}" autocomplete="off"></label></div>
@@ -301,29 +302,34 @@
       h += `<label class="fld"><span>Whose house</span><input id="h-n" maxlength="30" placeholder="Ah Ma's house" value="${esc(ho.n)}" autocomplete="off"></label>
         <div class="chips" id="h-names">${HOUSE_NAMES.map(n => '<button type="button">' + n + '</button>').join('')}</div>
         <div class="fld"><span>When you visit</span></div><div class="chips pick" id="h-when">${HOUSE_WHEN.map((w,i) => '<button type="button" aria-pressed="' + (ho.w === i) + '">' + w + '</button>').join('')}</div>
-        <div class="fld"><span>Who's there</span></div>${inlineTree(-1, true)}<p class="t-tip ed"><span class="tw-swipe" hidden>Slide sideways to see everyone. </span>${ho.m.length ? 'Tap a face to change or remove them. Tap yourself to set your own name and picture.' : 'Your family tree starts with you. Add the first person below and watch it grow.'}</p>`;
+        <div class="fld"><span>Who's there</span></div>${inlineTree(-1, true)}<p class="t-tip ed"><span class="tw-swipe" hidden>Slide sideways to see everyone. </span>${ho.m.length ? 'Tap anyone to change them or add their family. Tap yourself to add your own.' : 'Your family tree starts with you. Add the first person below and watch it grow.'}</p>`;
+      const rootQuick = () => '<div class="astep"><b>+</b>Add your family</div><div class="chips qadd">' + [6,7,8,9,2,3,4,5,0,1].map(k => '<button type="button" data-q="' + k + '"><b>' + KEYS[k].cn + '</b>' + (KEYS[k].sh || KEYS[k].en) + '</button>').join('') + '</div>';
       if(adding && adding.root){
         h += `<div class="adder" id="adder"><div class="astep"><b>›</b>You</div>
           <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${face(fam.ph, null, fam.s)}" aria-label="Change your photo">${''}</button><input id="a-me" maxlength="24" placeholder="Your name" value="${esc(fam.me || '')}" autocomplete="off"></div>
           <div class="astep"><b>›</b>I am a</div><div class="chips pick" id="a-sex"><button type="button" aria-pressed="${!fam.s}">Woman</button><button type="button" aria-pressed="${!!fam.s}">Man</button></div>
           <p class="f-note">Tap the face to use your own photo. It stays on this phone.</p>
+          ${rootQuick()}
           <div class="mbtns"><button type="button" class="btn" id="a-x">Done</button></div></div>`;
       }else if(adding){
         /* 3 Jan 2027: older or younger than me, when the title depends on it; and whose child or partner, when two people share the description above them */
-        const parents = () => { if(adding.p.length < 2) return []; const q = adding.p.slice(0, -1).join(','); return ho.m.map((m, i) => ({m, i})).filter(o => o.m.p.join(',') === q && o.i !== adding.edit); };
         const extra = () => { let s = ''; const f = lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2), last = KEYS[adding.p[adding.p.length - 1]];
           if(adding.p.length && ageSplit(f)) s += '<div class="astep"><b>3</b>Older or younger than you</div><div class="chips pick" id="a-age"><button type="button" data-a="o" aria-pressed="' + (adding.a === 'o') + '">Older · ' + f[0] + '</button><button type="button" data-a="y" aria-pressed="' + (adding.a === 'y') + '">Younger · ' + f[1] + '</button></div>';
           const ps = parents(); if(ps.length > 1){ if(!ps.some(o => ensureIds(ho) && o.m.id === adding.u)) adding.u = ps[0].m.id;
             s += '<div class="astep"><b>' + (ageSplit(f) ? 4 : 3) + '</b>Whose ' + esc(last.en.toLowerCase()) + '</div><div class="chips pick" id="a-up">' + ps.map(o => '<button type="button" data-u="' + o.m.id + '" aria-pressed="' + (adding.u === o.m.id) + '">' + esc(label(o.m)) + '</button>').join('') + '</div>'; }
           return s; };
+        /* 3 Jan 2027 (Kien: a friend with 50 relatives kept rebuilding the chain from Me). Tap anyone, then add their family in one tap. */
+        const quickHTML = (base, who) => { if(base.length >= 5) return ''; const bk = keysOf(base), ks = [6,7,8,9,2,3,4,5,0,1].filter(k => allowed(KEYS[k], bk));
+          return '<div class="astep"><b>+</b>Add ' + (base.length ? esc(who) + '\'s' : 'your') + ' family</div><div class="chips qadd">' + ks.map(k => '<button type="button" data-q="' + k + '"><b>' + KEYS[k].cn + '</b>' + (KEYS[k].sh || KEYS[k].en) + '</button>').join('') + '</div>'; };
         const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '', edit = adding.edit != null;
         h += `<div class="adder" id="adder"><div class="astep"><b>1</b>${edit ? 'Change this person' : 'Who is it'}</div>
           <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${adding.ph ? 'url(' + adding.ph + ')' : 'none'}" aria-label="Add a photo">${adding.ph ? '' : '<span>Add<br>photo</span>'}</button><input id="a-n" maxlength="24" placeholder="Their name, e.g. Uncle Boon" value="${esc(adding.n)}" autocomplete="off"></div>
           <div class="astep"><b>2</b>How are they related to you</div>
-          <div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${t}${p.length ? '<button type="button" class="link" id="a-undo">Undo</button>' : ''}</div>
-          <div class="akeys">${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
+          <div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${t}${edit && !adding.chg ? '<button type="button" class="link" id="a-chg">Change</button>' : p.length ? '<button type="button" class="link" id="a-undo">Undo</button>' : ''}</div>
+          <div class="akeys"${edit && !adding.chg ? ' hidden' : ''}>${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
           ${extra()}
-          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
+          ${edit ? quickHTML(adding.p, adding.n || chainShort(p)) : ''}
+          <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${!edit && p.length ? '<button type="button" class="link a-more" id="a-more">Add them, then another ' + esc((p[p.length - 1].sh || p[p.length - 1].en).toLowerCase()) + '</button>' : ''}${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
       }else{
         h += '<button type="button" class="f-add small" id="h-addm"><i>+</i>Add a person</button>';
         h += `<div class="fld"><span>What you're bringing</span></div><div class="gpick" id="h-g"><button type="button" aria-pressed="${!ho.g}" data-g=""><i>?</i><span>Not sure yet</span></button>${Object.keys(GIFTS).map(k => '<button type="button" aria-pressed="' + (ho.g === k) + '" data-g="' + k + '"><img src="assets/gifts/' + GIFTS[k].img + '.jpg" alt="" loading="lazy"><span>' + esc(GIFTS[k].name.replace(/^[一-鿿]+ /, '')) + '</span></button>').join('')}</div>
@@ -341,6 +347,7 @@
       const toAdder = () => { const a = $('#adder'), s2 = $('#modal .msheet'); if(a) s2.scrollTop = Math.max(0, a.offsetTop - 12); };
       if(adding && adding.root){
         $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); fam.ph = v; paint(); });
+        $$('.qadd button').forEach(b => b.onclick = () => { keep(); adding = {p:[+b.dataset.q], n:'', ph:''}; clack(); paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
         toAdder();
       }else if(adding){
@@ -348,11 +355,15 @@
         const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); adding.a = ''; adding.u = undefined; paint(); };
         $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); adding.ph = v; paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; paint(); };
+        const chg = $('#a-chg'); if(chg) chg.onclick = () => { keep(); adding.chg = 1; paint(); };
         $$('#a-age button').forEach(b => b.onclick = () => { keep(); adding.a = adding.a === b.dataset.a ? '' : b.dataset.a; pip(600); const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
         $$('#a-up button').forEach(b => b.onclick = () => { keep(); adding.u = b.dataset.u; pip(600); const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
-        $('#a-ok').onclick = () => { keep(); ensureIds(ho); const nu = adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n};
-          nu.id = adding.id || newId(); if(adding.a && ageSplit(lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2))) nu.a = adding.a; if(adding.u && parents().length > 1) nu.u = adding.u;
-          if(adding.edit != null){ ho.m[adding.edit] = nu; fresh = adding.edit; } else { ho.m.push(nu); fresh = ho.m.length - 1; } adding = null; chime(); paint(); };
+        const commit = () => { ensureIds(ho); const nu = adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n};
+          nu.id = adding.id || newId(); if(adding.a && ageSplit(lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2))) nu.a = adding.a; if(adding.u && parents().some(o => o.m.id === adding.u)) nu.u = adding.u;
+          if(adding.edit != null){ ho.m[adding.edit] = nu; fresh = adding.edit; } else { ho.m.push(nu); fresh = ho.m.length - 1; } return nu; };
+        $('#a-ok').onclick = () => { keep(); commit(); adding = null; chime(); paint(); };
+        const more = $('#a-more'); if(more) more.onclick = () => { keep(); const p2 = adding.p.slice(), u2 = adding.u; commit(); adding = {p:p2, n:'', ph:'', u:u2}; chime(); paint(); const i = $('#a-n'); if(i) i.focus({preventScroll:true}); };
+        $$('.qadd button').forEach(b => b.onclick = () => { keep(); const nu = commit(); adding = {p:adding.p.slice().concat(+b.dataset.q), n:'', ph:'', u:nu.id}; clack(); paint(); });
         const ad = $('#a-del'); if(ad) ad.onclick = () => { keep(); ho.m.splice(adding.edit, 1); adding = null; pip(420); paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
         toAdder();
       }else{

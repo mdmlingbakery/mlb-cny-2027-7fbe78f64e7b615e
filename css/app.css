@@ -1468,3 +1468,9 @@ a.btn{text-decoration:none;text-align:center}
 /* stickers hold the finger on iPhone (3 Jan 2027), and the one being dragged moves on its own layer */
 .ph-stk .stk{touch-action:none;-webkit-touch-callout:none}
 .ph-stk .stk.sel{will-change:left,top,transform}
+/* add from a person (3 Jan 2027) */
+.qadd{gap:6px;margin:2px 0 12px}
+.qadd button{padding:7px 10px 6px;font-size:12px}
+.qadd button b{font-family:"Noto Serif SC",serif;font-weight:900;color:var(--red);margin-right:5px;font-size:13px}
+.a-more{display:block;margin:12px auto 0;font-size:12px}
+.akeys[hidden]{display:none!important}
