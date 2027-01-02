@@ -76,7 +76,7 @@
     on('#f-add', () => editHouse(-1));
     $$('[data-edit]').forEach(b => b.onclick = () => editHouse(+b.dataset.edit));
     $$('[data-save]').forEach(b => b.onclick = () => saveAsk(+b.dataset.save));
-    on('#f-send', () => share({title:(fam.n || 'Our family') + ' · 拜年见面礼', text:'Who\'s at the house this Chinese New Year, and what to call everyone. Tap "I am" and choose yourself.', url:SITE_URL + '#fam=' + pack(fam)}));
+    on('#f-send', () => share({title:(fam.n || 'Our family') + ' · 拜年见面礼', text:'Who\'s at the house this Chinese New Year, and what to call everyone. Open the link and choose who you are: ' + SITE_URL + '?fam=' + pack(fam)})   /* the link sits inside the text, so apps that ignore a separate link still carry it */);
     on('#f-play', () => { const r = rounds(); if(r.length < 3){ toast('Add a few more relatives first.'); return; } openRoom('play', {rounds:r, name:fam.n || 'Our family'}); });
     on('#f-own', () => { shared = false; seat = null; fam = store.get('family', null); setHash('family'); draw(); if(!fam || !fam.h.length){ fam = blank(); } });
     on('#f-draw', () => openEntry({}));

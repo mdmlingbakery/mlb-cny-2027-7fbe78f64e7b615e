@@ -173,6 +173,16 @@
       {id:'prawns',    cn:'虾',     py:'xiā',             en:'prawns',             ask:'the ones that sound like laughter',       mean:'In Cantonese, prawn sounds like laughter.'},
       {id:'rolls',     cn:'春卷',   py:'chūn juǎn',       en:'spring rolls',       ask:'the ones that look like bars of gold',    mean:'Spring rolls look like bars of gold.'},
       {id:'tangyuan',  cn:'汤圆',   py:'tāng yuán',       en:'tangyuan',           ask:'the round ones for togetherness',         mean:'Tangyuan are round, like a family all together.'}];
+    /* the second course: after 30 dishes passed the table is cleared and these arrive; from 60 the two courses mix (3 Jan 2027, Kien: too repetitive) */
+    const COURSE2 = [
+      {id:'yusheng',   cn:'鱼生',     py:'yú shēng',       en:'yu sheng',            ask:'the one everybody tosses high',            mean:'Yu sheng is tossed high for a year of rising fortune.'},
+      {id:'abalone',   cn:'鲍鱼',     py:'bào yú',         en:'abalone',             ask:'the treasure from the sea',                mean:'Abalone stands for plenty and good fortune.'},
+      {id:'oysters',   cn:'蚝豉发菜', py:'háo chǐ fà cài', en:'dried oysters and black moss', ask:'the one for good business and prosperity', mean:'In Cantonese, it sounds like good business and prosperity.'},
+      {id:'pencai',    cn:'盆菜',     py:'pén cài',        en:'pen cai',             ask:'the big basin of good things for everyone', mean:'Pen cai piles good things in layers for the whole table to share.'},
+      {id:'lettuce',   cn:'生菜',     py:'shēng cài',      en:'lettuce',             ask:'the greens for growing wealth',            mean:'Sheng cai sounds like growing wealth.'},
+      {id:'huatkueh',  cn:'发糕',     py:'fā gāo',         en:'huat kueh',           ask:'the cakes that rise and split open',       mean:'Huat kueh rise and split open, for prosperity.'},
+      {id:'oranges',   cn:'柑',       py:'gān',            en:'mandarin oranges',    ask:'the gold ones for luck',                   mean:'In Cantonese, the orange sounds like gold.'},
+      {id:'babaofan',  cn:'八宝饭',   py:'bā bǎo fàn',     en:'eight treasures rice', ask:'the sweet rice with eight treasures',     mean:'Eight treasures for a year of good fortune.'}];
     const WHO = ['Ah Ma', 'Ah Gong', 'Auntie', 'Uncle', 'Mum', 'Dad', 'Your cousin'];
     let cv, g, W = 0, H = 0, S = null, raf = 0, last = 0, over = true, bot = false, sayT = 0;
     function build(){
@@ -187,26 +197,31 @@
       cv.addEventListener('pointerdown', e => { if(over || !S) return; e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = lay(); let best = -1, bd = L.ds * .62;
         S.table.forEach((d, i) => { const p = pos(i, L), dd = Math.hypot(p[0] - x, p[1] - y); if(dd < bd){ bd = dd; best = i; } }); if(best >= 0) pick(best); });
       addEventListener('resize', () => { if(cv && !over) [g, W, H] = fitCanvas(cv); });
-      DISHES.forEach(d => img('g2/dish-' + d.id)); img('g2/dish-mushrooms');
+      DISHES.concat(COURSE2).forEach(d => img('g2/dish-' + d.id)); img('g2/dish-mushrooms');
     }
     const lay = () => { const Rr = Math.min(W * .485, (H - 50) / 2); return {cx:W / 2, cy:50 + (H - 50) / 2, Rr, rd:Rr * .68, ds:Rr * .5}; };          /* the top 50 px are kept for the message */
     const pos = (i, L) => { const a = S.a + i * Math.PI / 4; return [L.cx + Math.cos(a) * L.rd, L.cy + Math.sin(a) * L.rd]; };
     function say(s, bad){ const el = q(ID, '.dn-say'); el.textContent = s; el.className = 'dn-say' + (bad ? ' bad' : ''); el.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { el.hidden = true; }, 2300); }
-    function order(){ const pool = S.table.filter(d => !S.o || d !== S.o.d), d = pool[Math.floor(Math.random() * pool.length)], n = S.n, mode = n < 4 ? 'pic' : n < 10 ? 'name' : Math.random() < .6 ? 'mean' : 'name';
+    function order(){ const pool = S.table.filter(d => !S.o || d !== S.o.d), d = pool[Math.floor(Math.random() * pool.length)], n = S.n, k = S.course === 1 ? n - 30 : n, mode = k < 4 ? 'pic' : k < 10 ? 'name' : Math.random() < .6 ? 'mean' : 'name';   /* a new course starts with pictures again */
       S.o = {d, who:WHO[Math.floor(Math.random() * WHO.length)], T:Math.max(3.4, 7.5 - n * .14), t:0, mode};
       q(ID, '.dn-who').textContent = S.o.who + ' says'; q(ID, '.dn-ask').textContent = 'Pass ' + (mode === 'mean' ? d.ask : 'the ' + d.en) + ', please';
       q(ID, '.dn-cn').textContent = mode === 'mean' ? '' : d.cn + ' · ' + d.py; const pc = q(ID, '.dn-pic'); pc.hidden = mode !== 'pic'; if(mode === 'pic') pc.src = 'assets/g2/dish-' + d.id + '.webp';
       if(n && n % 5 === 0){ S.dir = -S.dir; } }
+    /* a fresh course every 30 dishes, so the answers can't be learnt by heart */
+    function course(){ const c = Math.floor(S.n / 30); if(c === S.course) return false; S.course = c;
+      S.table = c === 1 ? shuffle(COURSE2) : shuffle(shuffle(DISHES).slice(0, 4).concat(shuffle(COURSE2).slice(0, 4)));
+      say(c === 1 ? 'The second course arrives. 第二道菜!' : 'Fresh dishes on the table.'); pip(880); return true; }
     function miss(text){ S.lives--; setLives(ID, S.lives); buzz(); shake(ID); say(text, 1); if(S.lives <= 0){ S.dead = 1.1; } }
     function pick(i){ if(over || S.dead || S.fly) return; const d = S.table[i];
-      if(d === S.o.d){ S.n++; q(ID, '.g2-n').textContent = S.n; coin(); say(d.cn + ' · ' + d.mean); const L = lay(), p = pos(i, L); S.fly = {i, t:0, x:p[0], y:p[1]}; }
+      if(!S.o) return; if(d === S.o.d){ S.n++; q(ID, '.g2-n').textContent = S.n; coin(); say(d.cn + ' · ' + d.mean); const L = lay(), p = pos(i, L); S.fly = {i, t:0, x:p[0], y:p[1]}; }
       else { S.wrong = {i, t:0}; miss('That was the ' + d.en + '. ' + S.o.who + ' is still waiting.'); } }
-    function start(){ tuneOn(); audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {a:0, dir:1, table:shuffle(DISHES), n:0, lives:3, o:null, fly:null, wrong:null, dead:0, t:0, gone:{}};
+    function start(){ tuneOn(); audio(); view(ID, 'gt-game'); [g, W, H] = fitCanvas(cv); S = {a:0, dir:1, table:shuffle(DISHES), course:0, wait:0, n:0, lives:3, o:null, fly:null, wrong:null, dead:0, t:0, gone:{}};
       over = false; q(ID, '.g2-n').textContent = '0'; setLives(ID, 3); q(ID, '.dn-say').hidden = true; order(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); pip(660); }
     function update(dt){ S.t += dt; S.a += S.dir * (.34 + Math.min(1.0, S.n * .045)) * dt;
       if(S.dead){ if((S.dead -= dt) <= 0) end(); return; }
       if(S.wrong && (S.wrong.t += dt) > .4) S.wrong = null;
-      if(S.fly){ if((S.fly.t += dt) > .45){ S.fly = null; order(); } return; }
+      if(S.fly){ if((S.fly.t += dt) > .45){ S.fly = null; if(course()){ S.o = null; S.wait = 1.3; q(ID, '.dn-who').textContent = 'The kitchen says'; q(ID, '.dn-ask').textContent = S.course === 1 ? 'Here comes the second course' : 'Fresh dishes for the table'; q(ID, '.dn-cn').textContent = ''; q(ID, '.dn-pic').hidden = true; return; } order(); } return; }
+      if(S.wait){ if((S.wait -= dt) <= 0){ S.wait = 0; order(); } return; }
       S.o.t += dt; q(ID, '.dn-bar s').style.transform = 'scaleX(' + clamp(1 - S.o.t / S.o.T, 0, 1).toFixed(3) + ')'; q(ID, '.dn-bar').classList.toggle('low', S.o.t / S.o.T > .7);
       if(bot && S.o.t > .7) pick(S.table.indexOf(S.o.d));
       else if(S.o.t >= S.o.T){ miss(S.o.who + ' gave up waiting for the ' + S.o.d.en + '.'); if(!S.dead) order(); } }

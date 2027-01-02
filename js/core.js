@@ -3,6 +3,8 @@
    Everything else builds on this file.
    ============================================================ */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+/* a family list now travels as ?fam= (some chat apps drop the # part of a link); turn it back into #fam= before anything reads the address (3 Jan 2027) */
+(() => { try{ const q = new URLSearchParams(location.search), f = q.get('fam'); if(f && !location.hash){ q.delete('fam'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + '#fam=' + f); } }catch(e){} })();
 const uniq = a => a.filter((v,i) => a.indexOf(v) === i);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -176,12 +178,12 @@ async function share({title, text, url, file, files}){
   const fs = files && files.length ? files : file ? [file] : [];   /* one picture, or several sent together */
   try{
     if(fs.length && navigator.canShare && navigator.canShare({files:fs})){ await navigator.share({files:fs, title, text: text + (url ? ' ' + url : '')}); return 'shared'; }
-    if(navigator.share && !fs.length){ await navigator.share({title, text, url}); return 'shared'; }
+    if(navigator.share && !fs.length){ await navigator.share(url ? {title, text, url} : {title, text}); return 'shared'; }
   }catch(e){ if(e && e.name === 'AbortError') return 'cancelled'; }
   if(fs.length){ fs.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 700));
     toast(fs.length > 1 ? 'Both pictures saved to your downloads' : 'Saved to your downloads'); return 'saved'; }
-  try{ await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied. Paste it in the family chat.'); return 'copied'; }catch(e){}
-  window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); return 'whatsapp';
+  try{ await navigator.clipboard.writeText(text + (url ? ' ' + url : '')); toast('Link copied. Paste it in the family chat.'); return 'copied'; }catch(e){}
+  window.open('https://wa.me/?text=' + encodeURIComponent(text + (url ? ' ' + url : '')), '_blank', 'noopener'); return 'whatsapp';
 }
 const speak = t => { try{ const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){} };
 const canSpeak = 'speechSynthesis' in window;
