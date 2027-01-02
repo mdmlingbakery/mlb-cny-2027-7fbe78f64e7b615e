@@ -10,9 +10,15 @@
 
   const blank = () => ({n:'', me:'', s:state.sex, h:[]});
   /* compact form for the link: [name, sex, [[house, when, gift, [[path digits, name], …]], …]] */
-  const pack = f => b64.enc([f.n, f.s, f.h.map(h => [h.n, h.w, h.g || '', h.m.map(m => [m.p.join(''), m.n || ''])]), f.me || '']);
+  /* 3 Jan 2027 (Kien): two uncles with a son each, and a 堂哥 plus a 堂弟. Each person can now carry
+     u: the id of the person they hang under (which uncle is this son's dad), and a: 'o' older or 'y' younger than me.
+     In the link they travel as [path, name, a, index of u in the house]. */
+  const newId = () => Math.random().toString(36).slice(2, 8);
+  const ensureIds = h => { (h.m || []).forEach(m => { if(!m.id) m.id = newId(); }); return h; };
+  const pack = f => b64.enc([f.n, f.s, f.h.map(h => { ensureIds(h); const ix = {}; h.m.forEach((m, i) => { ix[m.id] = i; }); return [h.n, h.w, h.g || '', h.m.map(m => { const r = [m.p.join(''), m.n || '']; const u = m.u != null && ix[m.u] != null ? ix[m.u] : -1; if(m.a || u >= 0) r.push(m.a || '', u); return r; })]; }), f.me || '']);
   const unpack = s => { const d = b64.dec(s); if(!Array.isArray(d)) return null;
-    try{ return {n:String(d[0] || '').slice(0,40), me:String(d[3] || '').slice(0,24), s:d[1] ? 1 : 0, h:d[2].slice(0,12).map(h => ({n:String(h[0]).slice(0,40), w:+h[1] || 0, g:GIFTS[h[2]] ? h[2] : '', m:h[3].slice(0,60).map(m => ({p:String(m[0]).split('').map(Number).filter(i => KEYS[i]).slice(0,5), n:String(m[1] || '').slice(0,24)})).filter(m => m.p.length)}))}; }catch(e){ return null; } };
+    try{ return {n:String(d[0] || '').slice(0,40), me:String(d[3] || '').slice(0,24), s:d[1] ? 1 : 0, h:d[2].slice(0,12).map(h => ({n:String(h[0]).slice(0,40), w:+h[1] || 0, g:GIFTS[h[2]] ? h[2] : '', m:(() => { const raw = h[3].slice(0,60), ms = raw.map(m => ({p:String(m[0]).split('').map(Number).filter(i => KEYS[i]).slice(0,5), n:String(m[1] || '').slice(0,24), id:newId(), a:m[2] === 'o' || m[2] === 'y' ? m[2] : undefined}));
+        raw.forEach((m, i) => { const u = +m[3]; if(Number.isInteger(u) && u >= 0 && u < ms.length && u !== i) ms[i].u = ms[u].id; }); ms.forEach(m => { if(!m.a) delete m.a; }); return ms.filter(m => m.p.length); })()}))}; }catch(e){ return null; } };
   const save = () => { if(shared) return; const was = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0); store.set('family', fam); const now = (ROOMS.family && ROOMS.family.most ? ROOMS.family.most() : 0);
     /* the list's two tickets arrive the moment a house has its third person */
     if(was < 3 && now >= 3 && window.syncTickets){ if(!syncTickets() && RN.state === 'open' && !(window.drawState && drawState().ticket)) toast('Three people on the list: two chances in the lucky draw are waiting. Tap Enter The Lucky Draw.'); }
@@ -21,7 +27,10 @@
   const isSeat = (hi, mi) => seat && seat.h === hi && seat.m === mi;
   const label = m => m.n || chainShort(keysOf(m.p));
   /* two people on far sides of the family (your mum's cousin, seen by your dad's cousin) have textbook titles nobody uses: say 亲戚, relative */
-  const titleFor = m => { const t = seatOf(keysOf(m.p), seatPath(), fam.s).slice(0,2); return t.length && t.every(x => pinyin(x) && x.length <= 4) ? t : t.length ? ['亲戚'] : t; };
+  /* a pair that only differs by older and younger (堂哥 / 堂弟, 表姐 / 表妹) */
+  const ageSplit = t => t.length === 2 && t[0].length === t[1].length && t[0].slice(0, -1) === t[1].slice(0, -1) && /[哥姐]$/.test(t[0]) && /[弟妹]$/.test(t[1]);
+  const byAge = (t, m) => m && m.a && ageSplit(t) ? [m.a === 'y' ? t[1] : t[0]] : t;
+  const titleFor = m => { const t0 = seatOf(keysOf(m.p), seatPath(), fam.s).slice(0,2), t = seat ? t0 : byAge(t0, m); return t.length && t.every(x => pinyin(x) && (!seat || x.length <= 4)) ? t : t.length ? ['亲戚'] : t; };   /* the far-side 亲戚 rule is for when someone else is seated; your own great-grandparents keep their full title */
   const people = () => fam.h.reduce((n,h) => n + h.m.length, 0);
 
   function draw(){
@@ -93,7 +102,7 @@
   function treeHTML(ho, hi, ed){ const ns = treeNodes(ho), S = ed ? null : seat; let h = '<div class="f-tree' + (ed ? ' ed' : '') + '" data-tree="' + hi + '"><svg aria-hidden="true"></svg>';
     ns.forEach((n, i) => { if(n.root){ const t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(x => pinyin(x) && x.length <= 4);
         h += `<button type="button" class="tn root${S ? '' : ' me'}" data-i="0"><i style="background-image:${face(fam.ph, null, fam.s)}"></i><span>${esc(fam.me || (shared ? 'Sender' : 'Me'))}</span><b>${S ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'}</b><small>${S && ok ? pinyin(t[0]) : ''}</small></button>`; return; }
-      const k = keysOf(n.p), t = ed ? lookup(k, fam.s).fwd.slice(0,2) : titleFor(n.m), me = (!ed && isSeat(hi, n.mi)) || t[0] === '自己';
+      const k = keysOf(n.p), t = ed ? byAge(lookup(k, fam.s).fwd.slice(0,2), n.m) : titleFor(n.m), me = (!ed && isSeat(hi, n.mi)) || t[0] === '自己';
       h += `<button type="button" class="tn${me ? ' me' : ''}" data-i="${i}"><i style="background-image:${face(n.m.ph, k)}"></i><span>${esc(label(n.m))}</span><b>${me ? '你 You' : t.length ? t[0] : '问一问'}</b><small>${me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'}</small>${ed ? '<s class="tx" aria-label="Remove">×</s>' : ''}</button>`; });
     return h + '</div>'; }
   /* where everyone sits, for a tree W wide: eldest row first, dad's side left and mum's side right, then anyone the family has dragged. Returns the height. */
@@ -283,7 +292,7 @@
   /* camera or library: phones show their own chooser for a plain picker, so one tap is enough; the camera button is offered where there is room */
   window.famPhotoMenu = done => pickPhoto(false, done);
   function editHouse(hi){
-    const isNew = hi < 0; const ho = isNew ? {n:'', w:fam.h.length ? 1 : 0, g:'', m:[]} : JSON.parse(JSON.stringify(fam.h[hi]));
+    const isNew = hi < 0; const ho = ensureIds(isNew ? {n:'', w:fam.h.length ? 1 : 0, g:'', m:[]} : JSON.parse(JSON.stringify(fam.h[hi])));
     let adding = null, fresh = -1;   /* adding: the path being built for a new person. fresh: the person just added, so their face can pop into the tree */
     const paint = () => {
       let h = `<div class="mhead"><h3>${isNew ? 'Add a house' : 'Edit this house'}</h3><button class="link" id="h-x">Cancel</button></div>`;
@@ -300,12 +309,20 @@
           <p class="f-note">Tap the face to use your own photo. It stays on this phone.</p>
           <div class="mbtns"><button type="button" class="btn" id="a-x">Done</button></div></div>`;
       }else if(adding){
+        /* 3 Jan 2027: older or younger than me, when the title depends on it; and whose child or partner, when two people share the description above them */
+        const parents = () => { if(adding.p.length < 2) return []; const q = adding.p.slice(0, -1).join(','); return ho.m.map((m, i) => ({m, i})).filter(o => o.m.p.join(',') === q && o.i !== adding.edit); };
+        const extra = () => { let s = ''; const f = lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2), last = KEYS[adding.p[adding.p.length - 1]];
+          if(adding.p.length && ageSplit(f)) s += '<div class="astep"><b>3</b>Older or younger than you</div><div class="chips pick" id="a-age"><button type="button" data-a="o" aria-pressed="' + (adding.a === 'o') + '">Older · ' + f[0] + '</button><button type="button" data-a="y" aria-pressed="' + (adding.a === 'y') + '">Younger · ' + f[1] + '</button></div>';
+          const ps = parents(); if(ps.length > 1){ if(!ps.some(o => ensureIds(ho) && o.m.id === adding.u)) adding.u = ps[0].m.id;
+            s += '<div class="astep"><b>' + (ageSplit(f) ? 4 : 3) + '</b>Whose ' + esc(last.en.toLowerCase()) + '</div><div class="chips pick" id="a-up">' + ps.map(o => '<button type="button" data-u="' + o.m.id + '" aria-pressed="' + (adding.u === o.m.id) + '">' + esc(label(o.m)) + '</button>').join('') + '</div>'; }
+          return s; };
         const p = keysOf(adding.p), t = p.length ? tcell(lookup(p, fam.s).fwd) : '', edit = adding.edit != null;
         h += `<div class="adder" id="adder"><div class="astep"><b>1</b>${edit ? 'Change this person' : 'Who is it'}</div>
           <div class="arow who"><button type="button" class="aface" id="a-ph" style="background-image:${adding.ph ? 'url(' + adding.ph + ')' : 'none'}" aria-label="Add a photo">${adding.ph ? '' : '<span>Add<br>photo</span>'}</button><input id="a-n" maxlength="24" placeholder="Their name, e.g. Uncle Boon" value="${esc(adding.n)}" autocomplete="off"></div>
           <div class="astep"><b>2</b>How are they related to you</div>
           <div class="apath"><span class="me">Me</span>${p.map((k,i) => '<span class="arrow">›</span><span class="tok">' + (i === p.length-1 ? k.en : k.poss) + '</span>').join('') || '<span class="arrow">›</span><span class="ghost">tap below, one step at a time</span>'}${t}${p.length ? '<button type="button" class="link" id="a-undo">Undo</button>' : ''}</div>
           <div class="akeys">${KEYS.map((k,i) => '<button type="button" class="' + k.cls + '" data-k="' + i + '"' + (p.length >= 5 || !allowed(k, p) ? ' disabled' : '') + '><b>' + k.cn + '</b><span>' + (k.sh || k.en) + '</span></button>').join('')}</div>
+          ${extra()}
           <div class="mbtns two"><button type="button" class="btn line" id="a-x">Cancel</button><button type="button" class="btn" id="a-ok"${p.length ? '' : ' disabled'}>${edit ? 'Save' : 'Add Them'}</button></div>${edit ? '<button type="button" class="link a-del" id="a-del">Take them out of this house</button>' : ''}</div>`;
       }else{
         h += '<button type="button" class="f-add small" id="h-addm"><i>+</i>Add a person</button>';
@@ -314,7 +331,7 @@
       }
       const m = modal(h), sh = m.querySelector('.msheet'); m.classList.add('on');
       const tr = sh.querySelector('.tw');
-      wireInline(tr, ho, -1, true, o => { keep(); adding = o.root ? {root:1} : o.ghost ? {p:o.p.slice(), n:'', ph:''} : {p:ho.m[o.mi].p.slice(), n:ho.m[o.mi].n || '', ph:ho.m[o.mi].ph || '', edit:o.mi}; clack(); paint(); }, fresh >= 0 ? fresh : adding && adding.edit != null ? adding.edit : -1);
+      wireInline(tr, ho, -1, true, o => { keep(); adding = o.root ? {root:1} : o.ghost ? {p:o.p.slice(), n:'', ph:''} : {p:ho.m[o.mi].p.slice(), n:ho.m[o.mi].n || '', ph:ho.m[o.mi].ph || '', edit:o.mi, id:ho.m[o.mi].id, a:ho.m[o.mi].a || '', u:ho.m[o.mi].u}; clack(); paint(); }, fresh >= 0 ? fresh : adding && adding.edit != null ? adding.edit : -1);
       if(fresh >= 0){ sh.scrollTop = Math.max(0, tr.offsetTop - 64); fresh = -1; }
       const keep = () => { const n = $('#h-n'); if(n) ho.n = n.value.trim(); const f = $('#h-fam'); if(f) fam.n = f.value.trim(); const me = $('#h-me') || $('#a-me'); if(me) fam.me = me.value.trim(); const a = $('#a-n'); if(a && adding) adding.n = a.value.trim(); };
       $('#h-x').onclick = closeModal;
@@ -327,11 +344,14 @@
         $('#a-x').onclick = () => { keep(); adding = null; const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
         toAdder();
       }else if(adding){
-        $$('.akeys button').forEach(b => b.onclick = () => { keep(); adding.p.push(+b.dataset.k); clack(); paint(); });
-        const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); paint(); };
+        $$('.akeys button').forEach(b => b.onclick = () => { keep(); adding.p.push(+b.dataset.k); adding.a = ''; adding.u = undefined; clack(); paint(); });
+        const un = $('#a-undo'); if(un) un.onclick = () => { keep(); adding.p.pop(); adding.a = ''; adding.u = undefined; paint(); };
         $('#a-ph').onclick = () => famPhotoMenu(v => { keep(); adding.ph = v; paint(); });
         $('#a-x').onclick = () => { keep(); adding = null; paint(); };
-        $('#a-ok').onclick = () => { keep(); const nu = adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n};
+        $$('#a-age button').forEach(b => b.onclick = () => { keep(); adding.a = adding.a === b.dataset.a ? '' : b.dataset.a; pip(600); const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
+        $$('#a-up button').forEach(b => b.onclick = () => { keep(); adding.u = b.dataset.u; pip(600); const y = sh.scrollTop; paint(); $('#modal .msheet').scrollTop = y; });
+        $('#a-ok').onclick = () => { keep(); ensureIds(ho); const nu = adding.ph ? {p:adding.p, n:adding.n, ph:adding.ph} : {p:adding.p, n:adding.n};
+          nu.id = adding.id || newId(); if(adding.a && ageSplit(lookup(keysOf(adding.p), fam.s).fwd.slice(0, 2))) nu.a = adding.a; if(adding.u && parents().length > 1) nu.u = adding.u;
           if(adding.edit != null){ ho.m[adding.edit] = nu; fresh = adding.edit; } else { ho.m.push(nu); fresh = ho.m.length - 1; } adding = null; chime(); paint(); };
         const ad = $('#a-del'); if(ad) ad.onclick = () => { keep(); ho.m.splice(adding.edit, 1); adding = null; pip(420); paint(); $('#modal .msheet').scrollTop = Math.max(0, $('#modal .tw').offsetTop - 64); };
         toAdder();
@@ -361,12 +381,15 @@
     const R = add([], null, -1); R.root = 1; R.ghost = false;
     ho.m.forEach((m, mi) => add(m.p, m, mi));
     ho.m.forEach(m => { for(let i = 1; i < m.p.length; i++){ const q = m.p.slice(0, i); if(!at(q).length) add(q, null, -1); } });
-    const take = (q, ks) => { const out = []; ks.forEach(k => at(q.concat(k)).forEach(x => { if(!x.used){ x.used = 1; out.push(x); } })); return out; };
-    const withSibs = out => { for(let i = 0; i < out.length; i++) if(out[i].first) take(out[i].p, [2,3,4,5]).forEach(x => out.push(x)); return out; };
-    const sibs = (q, ks) => withSibs(take(q, ks)), kids = q => withSibs(take(q, [8,9]));
-    function unit(x){ x.used = 1; const u = {people:[x], kids:[]}; if(!x.first) return u;
-      take(x.p, [6,7]).forEach(s => { u.people.push(s); if(s.first) kids(s.p).forEach(c => u.kids.push(unit(c))); });
-      kids(x.p).forEach(c => u.kids.push(unit(c))); return u; }
+    /* who a person hangs under: the one their u names, if that person is on the list; otherwise the first with that description */
+    const ids = {}; ho.m.forEach(m => { if(m.id) ids[m.id] = K(m.p); });
+    const belongs = (x, o) => { const u = x.m && x.m.u; if(u && ids[u] === K(x.p.slice(0, -1))) return !!(o.m && o.m.id === u); return !!o.first; };
+    const take = (o, ks) => { const out = []; ks.forEach(k => at(o.p.concat(k)).forEach(x => { if(!x.used && belongs(x, o)){ x.used = 1; out.push(x); } })); return out; };
+    const withSibs = out => { for(let i = 0; i < out.length; i++) if(out[i].first) take(out[i], [2,3,4,5]).forEach(x => out.push(x)); return out; };
+    const sibs = (o, ks) => withSibs(take(o, ks)), kids = o => withSibs(take(o, [8,9]));
+    function unit(x){ x.used = 1; const u = {people:[x], kids:[]};
+      take(x, [6,7]).forEach(s => { u.people.push(s); kids(s).forEach(c => u.kids.push(unit(c))); });
+      kids(x).forEach(c => u.kids.push(unit(c))); return u; }
     const size = u => { u.kids.forEach(size); u.pw = u.people.length; u.w = Math.max(u.pw, u.kids.reduce((n, k) => n + k.w, 0), 1); };
     const head = u => u.people.length ? u.people[0] : head(u.kids[0]);
     let cur = null;
@@ -380,25 +403,35 @@
     function lineage(X, link){ const q = X.p, L = [], nodes = cur = [], all = [];
       const walk = u => { if(u.people.length > 1) L.push({couple:u.people}); if(u.kids.length){ const hs = u.kids.map(head); if(u.people.length) L.push({from:u.people, to:hs}); else if(hs.length > 1) L.push({bracket:hs}); } u.kids.forEach(walk); };
       const xu = link ? {people:[{link:X, p:X.p}], kids:[]} : unit(X);
-      const el = sibs(q, [2,4]).map(unit), yo = sibs(q, [3,5]).map(unit), top = {people:[], kids:el.concat([xu], yo)};
+      const el = sibs(X, [2,4]).map(unit), yo = sibs(X, [3,5]).map(unit), top = {people:[], kids:el.concat([xu], yo)};
       let F = at(q.concat(0)).find(x => !x.used), M = at(q.concat(1)).find(x => !x.used);
       if(F && F.first && !M) M = at(F.p.concat(7)).find(x => !x.used); if(M && M.first && !F) F = at(M.p.concat(6)).find(x => !x.used);
       if(!F && !M){ size(top); place(top, 0, 0); all.push(top); }
       else { [F, M].forEach(x => { if(x){ x.used = 1; top.people.push(x); } });
-        [F, M].forEach(x => { if(x && x.first) kids(x.p).forEach(c => top.kids.push(unit(c))); });
-        const fs = F && F.first ? sibs(F.p, [2,3,4,5]).map(unit) : [], ms = M && M.first ? sibs(M.p, [2,3,4,5]).map(unit) : [];
+        [F, M].forEach(x => { if(x) kids(x).forEach(c => top.kids.push(unit(c))); });
+        const fs = F && F.first ? sibs(F, [2,3,4,5]).map(unit) : [], ms = M && M.first ? sibs(M, [2,3,4,5]).map(unit) : [];
         let x = 0; fs.concat([top], ms).forEach(u => { size(u); place(u, x, -1); x += u.w; all.push(u); });
         const gp = (child, group) => { if(!child || !child.first) return null; const pp = [at(child.p.concat(0)).find(x => !x.used), at(child.p.concat(1)).find(x => !x.used)].filter(Boolean);
           if(!pp.length){ if(group.length) L.push({bracket:group.map(head).concat([child])}); return null; }
           pp.forEach(x => { x.used = 1; }); const hs = group.map(u => head(u).x).concat([child.x]); return {pp, c:(Math.min.apply(null, hs) + Math.max.apply(null, hs)) / 2, to:group.map(head).concat([child])}; };
         const PF = gp(F, fs), PM = gp(M, ms), hasUp = x => x.first && (at(x.p.concat(0)).length || at(x.p.concat(1)).length);
         if(PF && PM){ const need = (PF.pp.concat(PM.pp).some(hasUp) ? 4.5 : (PF.pp.length + PM.pp.length) / 2 + .3) - (PM.c - PF.c); if(need > 0){ PF.c -= need / 2; PM.c += need / 2; } }
-        [PF, PM].forEach(g => { if(!g) return; g.pp.forEach((x, i) => put(x, g.c - g.pp.length / 2 + i + .5, -2)); L.push({from:g.pp, to:g.to}); if(g.pp.length > 1) L.push({couple:g.pp}); });
-        /* great-uncles and great-aunts go on the outside of their side; great-grandparents sit over the grandparent they belong to */
+        [PF, PM].forEach(g => { if(!g) return; g.pp.forEach((x, i) => put(x, g.c - g.pp.length / 2 + i + .5, -2)); L.push({from:g.pp, to:g.to}); if(g.pp.length > 1) L.push({couple:g.pp}); g.nodes = g.pp.slice(); });
+        /* each grandparent's brothers and sisters stand on that grandparent's own side (grandad's on his left, grandma's on her right),
+           and that grandparent's parents sit over the lot, so the two families never share a line (3 Jan 2027, Kien drew the cross) */
         [PF, PM].forEach(g => { if(!g) return; g.pp.forEach((x, i) => { if(!x.first) return;
-          sibs(x.p, [2,3,4,5]).map(unit).forEach(u => { size(u); const xs = nodes.map(n => n.x); if(g === PF) place(u, Math.min.apply(null, xs) - .5 - u.w, -2); else place(u, Math.max.apply(null, xs) + .5, -2); all.push(u); L.push({bracket:[head(u), x]}); });
-          const pp = [at(x.p.concat(0)).find(y => !y.used), at(x.p.concat(1)).find(y => !y.used)].filter(Boolean); if(!pp.length) return;
-          const c = g.pp.length > 1 ? x.x + (i ? .62 : -.62) : x.x; pp.forEach((y, j) => { y.used = 1; put(y, c - pp.length / 2 + j + .5, -3); }); L.push({from:pp, to:[x]}); if(pp.length > 1) L.push({couple:pp}); }); });
+          const left = g.pp.length > 1 ? i === 0 : g === PF, grp = [x];
+          sibs(x, [2,3,4,5]).map(unit).forEach(u => { size(u); const xs = g.nodes.filter(n => n.g === -2).map(n => n.x), n0 = nodes.length;
+            const outer = u.kids.length > 0 && ((g === PF && !left) || (g === PM && left));   /* one with children of their own keeps to the outside, so they don't land under the other side */
+            const goLeft = outer ? g === PF : left, all2 = outer ? nodes.filter(n => n.g === -2).map(n => n.x) : xs;
+            place(u, goLeft ? Math.min.apply(null, all2) - .5 - u.w : Math.max.apply(null, all2) + .5, -2); nodes.slice(n0).forEach(n => g.nodes.push(n)); all.push(u); if(outer) L.push({bracket:[head(u), x]}); else grp.push(head(u)); });
+          const pp = [at(x.p.concat(0)).find(y => !y.used), at(x.p.concat(1)).find(y => !y.used)].filter(Boolean);
+          if(!pp.length){ if(grp.length > 1) L.push({bracket:grp}); return; }
+          const hx = grp.map(n => n.x); let c = (Math.min.apply(null, hx) + Math.max.apply(null, hx)) / 2; if(grp.length === 1 && g.pp.length > 1) c += left ? -.62 : .62;
+          pp.forEach((y, j) => { y.used = 1; put(y, c - pp.length / 2 + j + .5, -3); g.nodes.push(y); }); L.push({from:pp, to:grp}); if(pp.length > 1) L.push({couple:pp}); }); });
+        if(PF && PM){ let need = 0; [-2, -3].forEach(gg => { const a = PF.nodes.filter(n => n.g === gg).map(n => n.x), b = PM.nodes.filter(n => n.g === gg).map(n => n.x);
+            if(a.length && b.length) need = Math.max(need, Math.max.apply(null, a) + 1.2 - Math.min.apply(null, b)); });
+          if(need > 0){ PF.nodes.forEach(n => { n.x -= need / 2; }); PM.nodes.forEach(n => { n.x += need / 2; }); } }
       }
       all.forEach(walk); return {nodes, L, who:X}; }
     const trees = [lineage(R)];
@@ -427,7 +460,7 @@
     out.nodes.forEach(o => { const x = o.n.link || o.n; o.link = !!o.n.link; o.ghost = !!x.ghost; o.name = nameOf(x);
       o.mi = x.mi; o.root = !!x.root; o.p = x.p;
       if(x.root){ const t = S ? seatOf([], seatPath(), fam.s).slice(0,2) : [], ok = t.length && t.every(v => pinyin(v) && v.length <= 4); o.me = !S; o.cn = S ? (ok ? t[0] : t.length ? '亲戚' : '问一问') : '你 You'; o.sub = S && ok ? pinyin(t[0]) : ''; o.src = fam.ph || 'assets/people/peer' + (fam.s ? 'M' : 'F') + '.webp'; o.en = S && ok ? uniq(t.map(gloss).filter(Boolean)).join(' · ') : ''; }
-      else { const t = ed ? lookup(keysOf(x.p), fam.s).fwd.slice(0,2) : titleFor(x.m || {p:x.p}); o.me = !!(!ed && x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
+      else { const t = ed ? byAge(lookup(keysOf(x.p), fam.s).fwd.slice(0,2), x.m) : titleFor(x.m || {p:x.p}); o.me = !!(!ed && x.m && isSeat(hi, x.mi)) || t[0] === '自己'; o.cn = o.me ? '你 You' : t.length ? t[0] : '问一问'; o.sub = o.me ? '' : t.length ? pinyin(t[0]) || '' : 'ask the family'; o.src = (x.m && x.m.ph) || 'assets/people/' + portraitOf(keysOf(x.p)) + '.webp'; o.en = o.me ? '' : uniq(t.map(gloss).filter(Boolean)).join(' · '); o.more = o.me ? '' : t.slice(1).filter(v => pinyin(v)).join(' · '); } });
     return out; }
 
   /* THE TREE IN THE PAGE (2 Jan 2027, Kien: the dragged-about tree was messy, show the tidy whole tree everywhere).
@@ -505,7 +538,11 @@
       if(o.link){ x.save(); x.strokeStyle = '#1E7C84'; x.lineWidth = 2; x.setLineDash([5, 4]); x.beginPath(); x.arc(cx, cy, r + 9, 0, 7); x.stroke(); x.restore(); }
       const im = faces[i]; if(im && im.width && !o.ghost){ const s = Math.max(2 * r / im.width, 2 * r / im.height), dw = im.width * s, dh = im.height * s; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.drawImage(im, cx - dw / 2, cy - r, dw, dh); x.restore(); }
       x.lineWidth = 5; x.strokeStyle = '#FFF7E6'; x.lineJoin = 'round';
-      const txt = (t, font, col, y) => { x.font = font; x.fillStyle = col; x.strokeText(t, cx, y, TCW - 4); x.fillText(t, cx, y, TCW - 4); };
+      /* Safari draws nothing when text is wider than the maxWidth it is given (3 Jan 2027), so shrink the type to fit instead */
+      const txt = (t, font, col, y) => { if(!t) return; const m = /([\d.]+)px/.exec(font), base = m ? +m[1] : 13; let sz = base; x.font = font;
+        while(sz > base * .68 && x.measureText(t).width > TCW - 6){ sz -= .5; x.font = font.replace(m[0], sz + 'px'); }
+        while(x.measureText(t).width > TCW - 6 && t.length > 3) t = t.slice(0, -2) + '…';
+        x.fillStyle = col; x.strokeText(t, cx, y); x.fillText(t, cx, y); };
       txt(o.name, '700 13px Inter, sans-serif', '#16324A', o.py + 77); if(o.me) txt(o.cn, '700 15px Inter, sans-serif', '#1E7C84', o.py + 97); else txt(o.cn, '900 20px "Noto Serif SC", serif', '#E3372A', o.py + 98);
       txt(o.ghost ? 'not on this list' : o.sub, '500 11.5px Inter, sans-serif', '#4E3C37', o.py + 113); x.globalAlpha = 1; });
     x.restore(); x.textAlign = 'left'; x.fillStyle = '#16324A'; x.font = '700 13px Inter, sans-serif'; x.fillText('拜年见面礼  The Visiting Guide', 28, H - 44); x.fillStyle = '#4E3C37'; x.font = '400 11px Inter, sans-serif'; x.fillText(SITE_URL.replace(/^https?:\/\//, '').replace(/\/$/, ''), 28, H - 26);

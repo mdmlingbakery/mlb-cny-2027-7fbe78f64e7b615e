@@ -1465,3 +1465,6 @@ a.btn{text-decoration:none;text-align:center}
 .answer .tabs button{font-size:11px;letter-spacing:.2em;color:rgba(255,236,200,.86)}
 .answer .tabs button[aria-pressed="true"]{color:#FFE2A3;border-bottom-width:2px}
 @media (max-width:360px){#keys .key span,#keys .key.big span{font-size:8.6px;letter-spacing:.02em}.bar .iam span{display:none}}
+/* stickers hold the finger on iPhone (3 Jan 2027), and the one being dragged moves on its own layer */
+.ph-stk .stk{touch-action:none;-webkit-touch-callout:none}
+.ph-stk .stk.sel{will-change:left,top,transform}

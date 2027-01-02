@@ -3,6 +3,12 @@
    Everything else builds on this file.
    ============================================================ */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+/* Safari can draw nothing when canvas text is given a maxWidth it doesn't fit (3 Jan 2027: blank names on the saved family tree).
+   Condense the text ourselves, the way the standard says, and draw it without the maxWidth. */
+(function(){ const C = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype; if(!C || C.__fit) return; C.__fit = 1;
+  ['fillText', 'strokeText'].forEach(fn => { const orig = C[fn]; C[fn] = function(t, x, y, mw){
+    if(mw == null || !(mw > 0)) return orig.call(this, t, x, y); const w = this.measureText(String(t)).width;
+    if(w <= mw) return orig.call(this, t, x, y); this.save(); this.translate(x, y); this.scale(mw / w, 1); orig.call(this, t, 0, 0); this.restore(); }; }); })();
 /* a family list now travels as ?fam= (some chat apps drop the # part of a link); turn it back into #fam= before anything reads the address (3 Jan 2027) */
 (() => { try{ const q = new URLSearchParams(location.search), f = q.get('fam'); if(f && !location.hash){ q.delete('fam'); const rest = q.toString(); history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + '#fam=' + f); } }catch(e){} })();
 const uniq = a => a.filter((v,i) => a.indexOf(v) === i);

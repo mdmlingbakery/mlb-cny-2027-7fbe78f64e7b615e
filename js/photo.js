@@ -164,6 +164,10 @@
       if(el) el.style.cssText = 'left:' + (s.x * 100) + '%;top:' + (s.y * 100) + '%;width:' + (s.s * 100) + '%;transform:translate(-50%,-50%) rotate(' + s.r + 'deg)'; });
     const up = e => { pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(!pts.size) drag = null; };
     L.addEventListener('pointerup', up); L.addEventListener('pointercancel', up);
+    /* 3 Jan 2027 (Kien): on the big family photo the page behind can scroll, and a real iPhone took the drag as a scroll.
+       Hold the finger ourselves whenever it lands on a sticker or a second finger is down. */
+    const hold = e => { if(e.touches.length > 1 ? sel >= 0 : (e.target.closest && e.target.closest('.stk')) || drag) e.preventDefault(); };
+    L.addEventListener('touchstart', hold, {passive:false}); L.addEventListener('touchmove', hold, {passive:false});
   }
   function setTab(t){ R().querySelectorAll('.ph-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); R().querySelectorAll('.ph-pane').forEach(p => p.hidden = p.dataset.t !== t); if(t !== 'stickers' && sel >= 0){ sel = -1; layer(); } fit(); }
 
